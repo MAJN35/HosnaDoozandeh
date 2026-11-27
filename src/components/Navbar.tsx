@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
@@ -18,143 +18,197 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { content } = useSiteContent();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('#about');
   const isFa = lang === 'fa';
 
   const navLinks = [
-    { href: '#about', label: { fa: 'درباره من', en: 'About Me' } },
-    { href: '#philosophy', label: { fa: 'فلسفه آموزشی', en: 'Leadership Philosophy' } },
-    { href: '#journey', label: { fa: 'مسیر حرفه‌ای', en: 'Professional Journey' } },
+    { href: '#about', label: { fa: 'درباره من', en: 'About' } },
+    { href: '#philosophy', label: { fa: 'فلسفه آموزشی', en: 'Philosophy' } },
+    { href: '#journey', label: { fa: 'مسیر حرفه‌ای', en: 'Journey' } },
     { href: '#achievements', label: { fa: 'دستاوردها', en: 'Achievements' } },
-    { href: '#gallery', label: { fa: 'فعالیت‌ها', en: 'Activities' } },
     { href: '#videos', label: { fa: 'ویدیوها', en: 'Videos' } },
     { href: '#contact', label: { fa: 'تماس', en: 'Contact' } },
   ];
 
+  // Close mobile menu on Escape key or desktop resize
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  // Track active section passively on scroll
+  useEffect(() => {
+    const sectionIds = ['about', 'philosophy', 'journey', 'achievements', 'gallery', 'videos', 'contact'];
+    const handleScroll = () => {
+      const scrollPos = window.scrollY + 140;
+      let current = '#about';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= scrollPos) {
+          current = id === 'gallery' ? '#achievements' : `#${id}`;
+        }
+      }
+      setActiveSection(current);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const avatarSrc = content?.hero?.photoUrl || './profile.jpg';
+  const brandName = content?.hero?.name?.[lang] || content?.hero?.name?.fa || (isFa ? 'حسنا دوزنده' : 'Hosna Doozandeh');
+
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="fixed top-4 inset-x-3 sm:inset-x-6 max-w-6xl mx-auto z-50"
-    >
+    <header className="fixed top-3 inset-x-3 sm:inset-x-6 max-w-6xl mx-auto z-50">
+      {/* Mobile Backdrop when drawer is open */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-[#1B3252]/20 -z-10 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Floating Soft Physical Bar */}
-      <div className="bg-[#EDF4FA]/92 backdrop-blur-xl border border-white/80 rounded-full px-4 sm:px-6 py-2.5 sm:py-3 shadow-[-8px_-8px_20px_rgba(255,255,255,0.95),8px_10px_24px_rgba(175,195,222,0.38),inset_0_1px_1px_rgba(255,255,255,0.95)] flex items-center justify-between transition-all duration-300">
-        
-        {/* Name / Brand Identity */}
-        <a href="#about" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-full overflow-hidden neu-circle-node p-0.5 shrink-0 transition-transform group-hover:scale-105">
-            <img
-              src={content?.hero?.photoUrl || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80'}
-              alt={content?.hero?.name?.[lang] || content?.hero?.name?.fa || ''}
-              className="w-full h-full object-cover rounded-full object-top"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="font-light text-base sm:text-lg text-[#243B5D] tracking-tight">
-                {content?.hero?.name?.[lang] || content?.hero?.name?.fa || (isFa ? 'حسنا دوزنده' : 'Hosna Doozandeh')}
+      <div className="bg-[#EDF4FA]/95 backdrop-blur-md border border-white/80 rounded-full px-3.5 sm:px-6 py-2 sm:py-2.5 shadow-[-6px_-6px_16px_rgba(255,255,255,0.92),6px_8px_20px_rgba(175,195,222,0.36),inset_0_1px_1px_rgba(255,255,255,0.95)] flex items-center justify-between gap-4 sm:gap-8">
+        {/* Zone 1: Brand Wordmark */}
+        <a href="#about" className="flex items-center gap-2.5 group shrink-0">
+          <div className="w-9 h-9 rounded-full overflow-hidden neu-circle-node p-0.5 shrink-0 flex items-center justify-center bg-[#E5EEF7]">
+            {!avatarError ? (
+              <img
+                src={avatarSrc}
+                alt={brandName}
+                className="w-full h-full object-cover rounded-full object-top"
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <span className="text-xs font-medium text-[#3D5A80]">
+                {isFa ? 'ح.د' : 'HD'}
               </span>
-              <span className="hidden md:inline-block text-[11px] text-[#71839A] font-light px-2 py-0.5 rounded-full neu-pill">
-                {isFa ? 'مدیر دبیرستان دخترانه' : 'High School Principal'}
-              </span>
-            </div>
+            )}
           </div>
+          <span className="font-medium text-sm sm:text-base text-[#243B5D] tracking-tight whitespace-nowrap shrink-0">
+            {brandName}
+          </span>
         </a>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="px-3.5 py-1.5 rounded-full text-xs font-normal text-[#71839A] hover:text-[#243B5D] hover:bg-[#E5EEF7]/70 transition-all duration-200"
-            >
-              {link.label[lang]}
-            </a>
-          ))}
+        {/* Zone 2: Clean Single-Line Navigation Links */}
+        <nav aria-label={isFa ? 'منوی اصلی' : 'Primary Navigation'} className="hidden lg:flex items-center gap-5 xl:gap-6">
+          {navLinks.map((link) => {
+            const isActive = activeSection === link.href;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                className={`text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 pb-0.5 border-b-2 ${
+                  isActive
+                    ? 'text-[#1B3252] border-[#3D5A80]'
+                    : 'text-[#5C718A] border-transparent hover:text-[#243B5D] hover:border-[#8FA8C8]/60'
+                }`}
+              >
+                {link.label[lang]}
+              </a>
+            );
+          })}
         </nav>
 
-        {/* Action Buttons: Language Switch & Official Resume Modal */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Language Toggle */}
+        {/* Zone 3: Language Switch & Primary Action */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={onToggleLang}
-            className="neu-button px-3 py-1.5 rounded-full text-xs font-normal text-[#243B5D] flex items-center gap-1.5 cursor-pointer"
-            aria-label="Toggle Language"
+            className="neu-button min-h-[38px] px-3 py-1.5 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            aria-label={isFa ? 'Switch to English' : 'تغییر زبان به فارسی'}
             id="nav-lang-toggle-btn"
           >
-            <Globe className="w-3.5 h-3.5 text-[#71839A]" />
-            <span className="text-[11px]">{isFa ? 'EN' : 'فا'}</span>
+            <Globe className="w-3.5 h-3.5 text-[#5C718A]" />
+            <span>{isFa ? 'EN' : 'فا'}</span>
           </button>
 
-          {/* Official Resume Preview Button */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+          <button
+            type="button"
             onClick={onOpenResumeModal}
-            className="neu-button-primary px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-light flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="neu-button-primary min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-normal flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             id="nav-resume-btn"
           >
             <FileDown className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{isFa ? 'رزومه رسمی' : 'Official CV'}</span>
-          </motion.button>
+          </button>
 
           {/* Mobile Menu Hamburger */}
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden neu-button p-2 rounded-full text-[#243B5D] flex items-center justify-center cursor-pointer"
-            aria-label="Open Navigation Menu"
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden neu-button min-w-[40px] min-h-[40px] rounded-full text-[#243B5D] flex items-center justify-center cursor-pointer"
+            aria-label={mobileMenuOpen ? (isFa ? 'بستن منو' : 'Close menu') : (isFa ? 'باز کردن منو' : 'Open menu')}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Navigation (Soft Neumorphic Panel) */}
+      {/* Mobile Drawer Navigation */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-            className="lg:hidden mt-2 p-5 bg-[#EDF4FA]/96 backdrop-blur-2xl border border-white/80 rounded-[32px] shadow-[-8px_-8px_20px_rgba(255,255,255,0.95),8px_10px_24px_rgba(175,195,222,0.4)]"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="lg:hidden mt-2 p-4 bg-[#EDF4FA]/98 backdrop-blur-md border border-white/80 rounded-[28px] shadow-[-8px_-8px_20px_rgba(255,255,255,0.95),8px_10px_24px_rgba(175,195,222,0.4)]"
           >
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               {navLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-2.5 rounded-2xl text-sm font-normal text-[#243B5D] hover:bg-[#E5EEF7] transition-colors flex items-center justify-between"
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-sm font-normal transition-colors flex items-center justify-between ${
+                    activeSection === link.href
+                      ? 'bg-[#E1ECF7] text-[#1B3252] font-medium'
+                      : 'text-[#243B5D] hover:bg-[#E5EEF7]'
+                  }`}
                 >
                   <span>{link.label[lang]}</span>
-                  <span className="text-xs text-[#71839A]">←</span>
+                  <span className="text-xs text-[#71839A]" aria-hidden="true">
+                    {isFa ? '←' : '→'}
+                  </span>
                 </a>
               ))}
             </div>
 
-            <div className="mt-4 pt-4 border-t border-white/60 flex items-center justify-between gap-3">
+            <div className="mt-3 pt-3 border-t border-white/60 flex items-center justify-between gap-2.5">
               <button
+                type="button"
                 onClick={() => {
                   onToggleLang();
                   setMobileMenuOpen(false);
                 }}
-                className="neu-button flex-1 py-2 rounded-full text-xs font-normal text-[#243B5D] flex items-center justify-center gap-1.5"
+                className="neu-button flex-1 min-h-[44px] py-2 rounded-full text-xs font-medium text-[#243B5D] flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Globe className="w-3.5 h-3.5 text-[#71839A]" />
+                <Globe className="w-3.5 h-3.5 text-[#5C718A]" />
                 <span>{isFa ? 'English Version' : 'نسخه فارسی'}</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   onOpenResumeModal();
                   setMobileMenuOpen(false);
                 }}
-                className="neu-button-primary flex-1 py-2 rounded-full text-xs font-light flex items-center justify-center gap-1.5"
+                className="neu-button-primary flex-1 min-h-[44px] py-2 rounded-full text-xs font-normal flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <FileDown className="w-3.5 h-3.5" />
                 <span>{isFa ? 'دریافت رزومه' : 'Official CV'}</span>
@@ -163,6 +217,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.header>
+    </header>
   );
 };

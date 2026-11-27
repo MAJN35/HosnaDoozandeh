@@ -51,6 +51,7 @@ import {
   CommitStepProgress,
 } from '../../utils/githubSync';
 import { getStoredAuthConfig } from '../../utils/authSecurity';
+import { copyToClipboard } from '../../utils/browserSafe';
 
 interface AdminDashboardProps {
   lang: Language;
@@ -103,6 +104,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
   const [syncProgress, setSyncProgress] = useState<CommitStepProgress | null>(null);
   const [showToken, setShowToken] = useState(false);
   const [showTokenGuide, setShowTokenGuide] = useState(false);
+  const [confirmResetContent, setConfirmResetContent] = useState(false);
+  const [confirmResetCreds, setConfirmResetCreds] = useState(false);
 
   const isFa = lang === 'fa';
 
@@ -174,18 +177,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
   };
 
   const handleReset = () => {
-    if (
-      window.confirm(
-        isFa
-          ? 'آیا اطمینان دارید که مایلید تمام تغییرات پاک شده و به محتوای پیش‌فرض بازگردید؟'
-          : 'Are you sure you want to reset all content to defaults?'
-      )
-    ) {
-      resetContent();
-      setTimeout(() => {
-        window.location.reload();
-      }, 300);
+    if (!confirmResetContent) {
+      setConfirmResetContent(true);
+      setTimeout(() => setConfirmResetContent(false), 5000);
+      return;
     }
+    setConfirmResetContent(false);
+    resetContent();
+    setTimeout(() => {
+      window.location.reload();
+    }, 300);
   };
 
   // Helper updater for deeply nested string values
@@ -344,7 +345,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
       title: { fa: 'فعالیت آموزشی جدید', en: 'New Educational Activity' },
       category: { fa: 'دبیرستان دخترانه هما', en: 'Homa High School' },
       description: { fa: 'شرح مختصر این فعالیت یا فضای یادگیری...', en: 'Brief overview of this learning space...' },
-      imageUrl: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80',
+      imageUrl: '',
     };
     setDraft((prev) => ({
       ...prev,
@@ -1124,16 +1125,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
                       </button>
                     </div>
 
-                    <div className="h-28 rounded-xl overflow-hidden neu-recessed relative">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title.fa}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            'https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80';
-                        }}
-                      />
+                    <div className="h-28 rounded-xl overflow-hidden neu-recessed relative flex items-center justify-center bg-gradient-to-br from-[#243B5D] to-[#3D5A80]">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title.fa}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <ImageIcon className="w-6 h-6 text-white/50" />
+                      )}
                     </div>
 
                     <div>
@@ -1699,15 +1704,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
 
                 {authStatus.isCustomized && (
                   <button
+                    type="button"
                     onClick={() => {
-                      if (window.confirm(isFa ? 'آیا از بازنشانی رمز عبور به حالت پیش‌فرض اولیه اطمینان دارید؟' : 'Reset to default credentials?')) {
-                        resetCredentials();
-                        setSecuritySuccess(isFa ? 'رمز عبور به حالت پیش‌فرض اولیه بازگردانده شد.' : 'Reset to default credentials.');
+                      if (!confirmResetCreds) {
+                        setConfirmResetCreds(true);
+                        setTimeout(() => setConfirmResetCreds(false), 5000);
+                        return;
                       }
+                      setConfirmResetCreds(false);
+                      resetCredentials();
+                      setSecuritySuccess(isFa ? 'رمز عبور به حالت پیش‌فرض اولیه بازگردانده شد.' : 'Reset to default credentials.');
                     }}
-                    className="neu-button px-3.5 py-2 rounded-xl text-xs font-light text-amber-700 hover:text-amber-800 cursor-pointer shrink-0"
+                    className={`neu-button px-3.5 py-2 rounded-xl text-xs cursor-pointer shrink-0 ${
+                      confirmResetCreds ? 'text-red-700 font-medium' : 'font-light text-amber-700 hover:text-amber-800'
+                    }`}
                   >
-                    {isFa ? 'بازنشانی به پیش‌فرض' : 'Reset to Default'}
+                    {confirmResetCreds
+                      ? isFa ? 'تأیید بازنشانی رمز؟ (کلیک مجدد)' : 'Confirm Reset? (Click Again)'
+                      : isFa ? 'بازنشانی به پیش‌فرض' : 'Reset to Default'}
                   </button>
                 )}
               </div>
@@ -2153,11 +2167,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
                   </button>
 
                   <button
-                    onClick={() => {
+                    type="button"
+                    onClick={async () => {
                       const code = generateDefaultSiteContentCode(draft);
-                      navigator.clipboard.writeText(code);
-                      setCopiedExport(true);
-                      setTimeout(() => setCopiedExport(false), 2500);
+                      const ok = await copyToClipboard(code);
+                      if (ok) {
+                        setCopiedExport(true);
+                        setTimeout(() => setCopiedExport(false), 2500);
+                      }
                     }}
                     className="neu-button px-4 py-2 rounded-xl text-xs font-normal text-[#243B5D] flex items-center gap-1.5 cursor-pointer"
                   >
@@ -2166,6 +2183,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       const authConf = getStoredAuthConfig();
                       const code = generateAuthConfigCode(authConf);
@@ -2186,12 +2204,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
                   </button>
 
                   <button
-                    onClick={() => {
+                    type="button"
+                    onClick={async () => {
                       const authConf = getStoredAuthConfig();
                       const code = generateAuthConfigCode(authConf);
-                      navigator.clipboard.writeText(code);
-                      setCopiedAuthConfig(true);
-                      setTimeout(() => setCopiedAuthConfig(false), 2500);
+                      const ok = await copyToClipboard(code);
+                      if (ok) {
+                        setCopiedAuthConfig(true);
+                        setTimeout(() => setCopiedAuthConfig(false), 2500);
+                      }
                     }}
                     className="neu-button px-4 py-2 rounded-xl text-xs font-normal text-[#243B5D] flex items-center gap-1.5 cursor-pointer"
                   >
@@ -2215,12 +2236,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang, onBackToSi
           <div className="neu-panel p-3 px-5 flex items-center justify-between gap-3 shadow-xl backdrop-blur-xl">
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={handleReset}
-                className="neu-button px-3 py-2 rounded-xl text-xs font-light text-[#71839A] hover:text-red-600 flex items-center gap-1.5 cursor-pointer"
+                className={`neu-button px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer ${
+                  confirmResetContent ? 'text-red-700 font-medium' : 'font-light text-[#71839A] hover:text-red-600'
+                }`}
                 title="Revert to original state"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{isFa ? 'بازنشانی به پیش‌فرض' : 'Reset Defaults'}</span>
+                <span className="hidden sm:inline">
+                  {confirmResetContent
+                    ? isFa ? 'تأیید بازنشانی؟' : 'Confirm Reset?'
+                    : isFa ? 'بازنشانی به پیش‌فرض' : 'Reset Defaults'}
+                </span>
               </button>
             </div>
 

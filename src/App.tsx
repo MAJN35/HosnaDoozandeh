@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, Suspense, lazy } from 'react';
 import { Language } from './types';
 import { ContentProvider, useSiteContent } from './context/ContentContext';
 import { ProgressBar } from './components/ProgressBar';
@@ -17,10 +17,35 @@ import { VideosSection } from './components/VideosSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
-import { ResumeModal } from './components/ResumeModal';
 import { SeoManager } from './components/SeoManager';
-import { AdminLogin } from './components/Admin/AdminLogin';
-import { AdminDashboard } from './components/Admin/AdminDashboard';
+
+// Code-split heavy admin & resume modal views so mobile visitors load fast
+const ResumeModal = lazy(() =>
+  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }))
+);
+const AdminLogin = lazy(() =>
+  import('./components/Admin/AdminLogin').then((m) => ({ default: m.AdminLogin }))
+);
+const AdminDashboard = lazy(() =>
+  import('./components/Admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+
+function ViewLoadingFallback({ lang }: { lang: Language }) {
+  const isFa = lang === 'fa';
+  return (
+    <div
+      dir={isFa ? 'rtl' : 'ltr'}
+      className="min-h-screen bg-[#E8F0F8] text-[#243B5D] flex items-center justify-center p-6"
+    >
+      <div className="neu-panel-soft px-8 py-6 text-center space-y-3">
+        <div className="w-8 h-8 mx-auto rounded-full border-2 border-[#3D5A80]/25 border-t-[#3D5A80] animate-spin" />
+        <p className="text-sm text-[#526987]">
+          {isFa ? 'در حال بارگذاری...' : 'Loading...'}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function MainSite() {
   const [lang, setLang] = useState<Language>('fa');
@@ -32,30 +57,32 @@ function MainSite() {
   };
 
   const returnToPublicSite = () => {
-    window.location.hash = '';
+    try {
+      window.location.hash = '';
+    } catch {
+      // Ignore hash write restrictions
+    }
     setActiveView('public');
   };
 
   // If user navigated to Admin view (#admin or state)
   if (activeView === 'admin') {
-    if (!isAdminLoggedIn) {
-      return (
-        <AdminLogin
-          lang={lang}
-          onBackToSite={returnToPublicSite}
-        />
-      );
-    }
     return (
-      <AdminDashboard
-        lang={lang}
-        onBackToSite={returnToPublicSite}
-      />
+      <Suspense fallback={<ViewLoadingFallback lang={lang} />}>
+        {!isAdminLoggedIn ? (
+          <AdminLogin lang={lang} onBackToSite={returnToPublicSite} />
+        ) : (
+          <AdminDashboard lang={lang} onBackToSite={returnToPublicSite} />
+        )}
+      </Suspense>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#E8F0F8] text-[#243B5D] selection:bg-[#D5E3F0] selection:text-[#1B3252] transition-colors duration-300 relative">
+    <div
+      dir={lang === 'fa' ? 'rtl' : 'ltr'}
+      className="min-h-screen flex flex-col bg-[#E8F0F8] text-[#243B5D] selection:bg-[#D5E3F0] selection:text-[#1B3252] relative overflow-x-clip"
+    >
       {/* Dynamic SEO & Structured Data Manager */}
       <SeoManager lang={lang} />
 
@@ -81,25 +108,25 @@ function MainSite() {
           onOpenResumeModal={() => setIsResumeModalOpen(true)}
         />
 
-        {/* Leadership Philosophy (4 Large Raised Control Cards) */}
+        {/* Leadership Philosophy */}
         <PhilosophySection lang={lang} />
 
-        {/* Professional Journey (Physical Interface Timeline) */}
+        {/* Professional Journey */}
         <ExperienceTimeline lang={lang} />
 
-        {/* Achievements (Soft Bento-style Surfaces) */}
+        {/* Achievements */}
         <AchievementsSection lang={lang} />
 
-        {/* Gallery & Activities (Asymmetric Editorial Layout) */}
+        {/* Gallery & Activities */}
         <GallerySection lang={lang} />
 
         {/* Video Keynotes, Documentaries & Psychometrics Media */}
         <VideosSection lang={lang} />
 
-        {/* Testimonials (Translucent Floating Quotes) */}
+        {/* Testimonials */}
         <TestimonialsSection lang={lang} />
 
-        {/* Contact Panel (Recessed Neumorphic Controls & Raised Button) */}
+        {/* Contact Panel */}
         <ContactSection lang={lang} />
       </main>
 
@@ -113,12 +140,16 @@ function MainSite() {
         }}
       />
 
-      {/* Official Resume Sheet Modal */}
-      <ResumeModal
-        isOpen={isResumeModalOpen}
-        onClose={() => setIsResumeModalOpen(false)}
-        defaultLang={lang}
-      />
+      {/* Official Resume Sheet Modal (loaded on demand) */}
+      {isResumeModalOpen && (
+        <Suspense fallback={null}>
+          <ResumeModal
+            isOpen={isResumeModalOpen}
+            onClose={() => setIsResumeModalOpen(false)}
+            defaultLang={lang}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

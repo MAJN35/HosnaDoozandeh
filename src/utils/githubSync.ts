@@ -1,5 +1,6 @@
 import { SiteContent } from '../types';
 import { StoredAuthConfig } from '../data/authConfig';
+import { safeStorageGet, safeStorageSet } from './browserSafe';
 
 export interface GitHubSyncConfig {
   owner: string;
@@ -19,15 +20,17 @@ const GITHUB_CONFIG_STORAGE_KEY = 'douzandeh_github_sync_config_v1';
 
 export function getStoredGitHubConfig(): GitHubSyncConfig {
   try {
-    const saved = localStorage.getItem(GITHUB_CONFIG_STORAGE_KEY);
+    const saved = safeStorageGet('local', GITHUB_CONFIG_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      return {
-        owner: parsed.owner || 'MAJN35',
-        repo: parsed.repo || 'HosnaDoozandeh',
-        branch: parsed.branch || 'main',
-        token: parsed.token || '',
-      };
+      if (parsed && typeof parsed === 'object') {
+        return {
+          owner: parsed.owner || 'MAJN35',
+          repo: parsed.repo || 'HosnaDoozandeh',
+          branch: parsed.branch || 'main',
+          token: parsed.token || '',
+        };
+      }
     }
   } catch (e) {
     console.warn('Failed to read GitHub config from localStorage', e);
@@ -41,11 +44,7 @@ export function getStoredGitHubConfig(): GitHubSyncConfig {
 }
 
 export function saveStoredGitHubConfig(config: GitHubSyncConfig): void {
-  try {
-    localStorage.setItem(GITHUB_CONFIG_STORAGE_KEY, JSON.stringify(config));
-  } catch (e) {
-    console.error('Failed to save GitHub config to localStorage', e);
-  }
+  safeStorageSet('local', GITHUB_CONFIG_STORAGE_KEY, JSON.stringify(config));
 }
 
 /**

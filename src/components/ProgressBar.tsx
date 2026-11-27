@@ -18,11 +18,11 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ lang }) => {
 
   return (
     <div
-      className="fixed top-0 inset-x-0 h-[3.5px] z-60 pointer-events-none overflow-visible"
+      className="fixed top-0 inset-x-0 h-[3.5px] z-[60] pointer-events-none overflow-visible"
       aria-hidden="true"
     >
       {/* Underlying subtle track glow */}
-      <div className="absolute inset-0 bg-[#3D5A80]/10 backdrop-blur-xs" />
+      <div className="absolute inset-0 bg-[#3D5A80]/10" />
 
       {/* Animated Glowing Accent Bar */}
       <motion.div

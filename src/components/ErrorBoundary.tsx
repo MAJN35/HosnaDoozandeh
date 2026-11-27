@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { safeStorageRemove } from '../utils/browserSafe';
 
 interface Props {
   children: React.ReactNode;
@@ -25,12 +26,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   private handleReset = () => {
-    try {
-      localStorage.removeItem('douzandeh_portfolio_content_v2');
-      localStorage.removeItem('douzandeh_portfolio_admin_auth');
-    } catch (e) {
-      console.error(e);
-    }
+    safeStorageRemove('local', 'douzandeh_portfolio_content_v2');
+    safeStorageRemove('local', 'douzandeh_portfolio_content_v3');
+    safeStorageRemove('local', 'douzandeh_portfolio_admin_auth');
+    safeStorageRemove('session', 'douzandeh_portfolio_admin_auth');
     window.location.reload();
   };
 
@@ -58,12 +57,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
             )}
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <button
+                type="button"
                 onClick={() => window.location.reload()}
                 className="flex-1 py-2.5 px-4 rounded-xl text-xs font-normal text-[#243B5D] bg-[#EDF4FA] shadow-[4px_5px_14px_rgba(175,195,222,0.45),-4px_-4px_12px_rgba(255,255,255,0.95)] border border-white/80 hover:translate-y-[-1px] transition-transform cursor-pointer"
               >
                 بارگذاری مجدد (Reload)
               </button>
               <button
+                type="button"
                 onClick={this.handleReset}
                 className="flex-1 py-2.5 px-4 rounded-xl text-xs font-normal text-white bg-[#2A4367] shadow-md hover:bg-[#1E3352] transition-colors cursor-pointer"
               >

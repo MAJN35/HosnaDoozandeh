@@ -36,7 +36,7 @@ export const defaultSiteContent: SiteContent = {
         "id": "stat-experience",
         "value": {
           "fa": "۱۰+",
-          "en": "20+"
+          "en": "10+"
         },
         "label": {
           "fa": "سال تجربه",
@@ -51,7 +51,7 @@ export const defaultSiteContent: SiteContent = {
         "id": "stat-students",
         "value": {
           "fa": "۲۰۰۰+",
-          "en": "500+"
+          "en": "2,000+"
         },
         "label": {
           "fa": "دانش‌آموز",
@@ -66,7 +66,7 @@ export const defaultSiteContent: SiteContent = {
         "id": "stat-faculty",
         "value": {
           "fa": "۶۰+",
-          "en": "40+"
+          "en": "60+"
         },
         "label": {
           "fa": "عضو کادر آموزشی",

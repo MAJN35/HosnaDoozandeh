@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language, VideoItemContent } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { parseVideoUrl } from '../utils/videoHelper';
+import { parseVideoUrl, ParsedVideo } from '../utils/videoHelper';
 import {
   Play,
   X,
   Clock,
   Calendar,
-  Tv,
   Film,
   Sparkles,
   ExternalLink,
@@ -18,10 +17,158 @@ interface VideosSectionProps {
   lang: Language;
 }
 
+/**
+ * Lightweight, mobile-safe video preview thumbnail derived strictly from the clip URL.
+ * - Never mounts heavy third-party iframes on initial page load (prevents iOS/Android memory white screens).
+ * - Resolves YouTube / Vimeo / query-param thumbnails directly.
+ * - For Aparat links, attempts to fetch the lightweight official Aparat poster image when scrolled into view,
+ *   falling back to a lazy desktop preview or clean branded preview surface on mobile.
+ */
+const LazyVideoPreview: React.FC<{
+  parsed: ParsedVideo;
+  title: string;
+}> = ({ parsed, title }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  const [aparatPoster, setAparatPoster] = useState<string | null>(null);
+  const [aparatChecked, setAparatChecked] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    setIsDesktop(typeof window !== 'undefined' && window.innerWidth >= 768);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '180px 0px', threshold: 0.01 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Attempt lightweight Aparat poster lookup only when card enters viewport
+  useEffect(() => {
+    if (!inView || parsed.type !== 'aparat' || !parsed.videoId || parsed.autoThumbnailUrl) {
+      return;
+    }
+
+    let cancelled = false;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = window.setTimeout(() => controller?.abort(), 3000);
+
+    fetch(`https://www.aparat.com/etc/api/video/videohash/${encodeURIComponent(parsed.videoId)}`, {
+      signal: controller?.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const poster = data?.video?.big_poster || data?.video?.small_poster || null;
+        if (typeof poster === 'string' && /^https?:\/\//i.test(poster)) {
+          setAparatPoster(poster);
+        }
+      })
+      .catch(() => {
+        // Silently ignore CORS / network timeouts
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+        if (!cancelled) setAparatChecked(true);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller?.abort();
+    };
+  }, [inView, parsed.type, parsed.videoId, parsed.autoThumbnailUrl]);
+
+  const resolvedImage = !imgError ? parsed.autoThumbnailUrl || aparatPoster : null;
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full aspect-video rounded-[20px] overflow-hidden relative shadow-inner bg-gradient-to-br from-[#1B3252] via-[#243B5D] to-[#3D5A80] flex items-center justify-center"
+    >
+      {resolvedImage ? (
+        <img
+          src={resolvedImage}
+          alt={`${title} - حسنا دوزنده`}
+          itemProp="thumbnailUrl"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+        />
+      ) : inView &&
+        isDesktop &&
+        !parsed.isPlaceholder &&
+        (parsed.type !== 'aparat' || aparatChecked) &&
+        (parsed.type === 'aparat' || parsed.type === 'youtube' || parsed.type === 'vimeo') &&
+        parsed.previewEmbedUrl ? (
+        <iframe
+          src={parsed.previewEmbedUrl}
+          title={`${title} - حسنا دوزنده`}
+          className="w-full h-full border-0 pointer-events-none select-none scale-[1.01]"
+          loading="lazy"
+          tabIndex={-1}
+        />
+      ) : inView && !parsed.isPlaceholder && parsed.type === 'direct' ? (
+        <video
+          src={`${parsed.embedUrl}#t=0.5`}
+          preload="metadata"
+          muted
+          playsInline
+          className="w-full h-full object-cover pointer-events-none"
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center p-5 text-white/85 select-none">
+          <Film className="w-9 h-9 mb-2 opacity-35" />
+          <span className="text-xs font-normal opacity-80 line-clamp-2 px-4 text-center max-w-xs leading-relaxed">
+            {title}
+          </span>
+        </div>
+      )}
+
+      {/* Measured contrast scrim */}
+      <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#1B3252]/70 via-[#1B3252]/20 to-transparent group-hover:from-[#1B3252]/80 transition-colors duration-200" />
+
+      {/* Center Play Affordance */}
+      <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+        <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full neu-dial flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-lg">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full neu-button-primary flex items-center justify-center text-white">
+            <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
+          </div>
+        </div>
+      </div>
+
+      {/* Platform label in bottom corner on contrast scrim */}
+      <div className="absolute bottom-2.5 rtl:left-3 ltr:right-3 z-20 text-[11px] font-medium text-white/90">
+        {parsed.platformName}
+      </div>
+    </div>
+  );
+};
+
 export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
   const { content } = useSiteContent();
   const isFa = lang === 'fa';
-  const videos: VideoItemContent[] = content?.videos || [];
+  const videos: VideoItemContent[] = Array.isArray(content?.videos) ? content.videos : [];
 
   const [activeVideo, setActiveVideo] = useState<VideoItemContent | null>(null);
   const [demoPlaying, setDemoPlaying] = useState(false);
@@ -44,32 +191,27 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
     };
   }, [activeVideo]);
 
-  if (!videos || videos.length === 0) {
+  if (videos.length === 0) {
     return null;
   }
 
   const parsedActiveVideo = activeVideo ? parseVideoUrl(activeVideo.videoUrl) : null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.6, ease: 'easeOut' }}
+    <section
       id="videos"
       aria-label={isFa ? 'ویدیوها و سخنرانی‌های حسنا دوزنده' : 'Videos & Keynotes by Hosna Doozandeh'}
-      className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
+      className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
     >
       {/* Section Header */}
       <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
-        <div className="neu-pill px-4 py-1.5 rounded-full inline-flex items-center gap-2 text-xs font-normal text-[#71839A]">
-          <Tv className="w-3.5 h-3.5 text-[#3D5A80]" />
-          <span>{isFa ? 'ویدیوها و رسانه‌ها' : 'Videos & Keynotes'}</span>
-        </div>
-        <h2 className="text-3xl sm:text-4xl font-light text-[#243B5D] tracking-tight">
+        <p className="text-xs font-medium text-[#526987]">
+          {isFa ? 'ویدیوها و رسانه‌ها' : 'Videos & Keynotes'}
+        </p>
+        <h2 className="text-3xl sm:text-4xl font-medium text-[#1B3252] tracking-tight text-balance">
           {isFa ? 'مستندات و سخنرانی‌های تخصصی' : 'Documentaries & Academic Keynotes'}
         </h2>
-        <p className="text-sm sm:text-base font-light text-[#71839A] leading-relaxed">
+        <p className="text-sm sm:text-base font-normal text-[#5C718A] leading-relaxed">
           {isFa
             ? 'گزیده‌ای از مستندات معرفی دبیرستان دخترانه هما، سمینارهای هدایت تحصیلی و کارگاه‌های سنجش و روان‌سنجی حسنا دوزنده'
             : 'Explore video recordings of school activities, parent consultation keynotes, and psychometric workshops'}
@@ -85,121 +227,72 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
           const description = video.description?.[lang] || video.description?.fa || '';
 
           return (
-            <motion.article
+            <article
               key={video.id || idx}
+              role="button"
+              tabIndex={0}
               itemScope
               itemType="https://schema.org/VideoObject"
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.5, delay: idx * 0.1, ease: 'easeOut' }}
-              whileHover={{ y: -5 }}
               onClick={() => {
                 setActiveVideo(video);
                 setDemoPlaying(false);
               }}
-              className="neu-card p-3.5 sm:p-4 group flex flex-col justify-between cursor-pointer relative overflow-hidden transition-all duration-300"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveVideo(video);
+                  setDemoPlaying(false);
+                }
+              }}
+              className="neu-card p-3.5 sm:p-4 group flex flex-col justify-between cursor-pointer relative overflow-hidden"
             >
-              {/* Automatic Preview / Thumbnail Container derived strictly from the Video URL */}
-              <div className="w-full aspect-video rounded-2xl overflow-hidden relative shadow-inner bg-gradient-to-br from-[#1B3252] via-[#243B5D] to-[#3D5A80] flex items-center justify-center">
-                {parsed.autoThumbnailUrl ? (
-                  <img
-                    src={parsed.autoThumbnailUrl}
-                    alt={`${title} - حسنا دوزنده`}
-                    itemProp="thumbnailUrl"
-                    className="w-full h-full object-cover filter brightness-[0.98] contrast-[0.98] transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                ) : !parsed.isPlaceholder &&
-                  (parsed.type === 'aparat' || parsed.type === 'youtube' || parsed.type === 'vimeo') &&
-                  parsed.previewEmbedUrl ? (
-                  <iframe
-                    src={parsed.previewEmbedUrl}
-                    title={`${title} - حسنا دوزنده`}
-                    className="w-full h-full border-0 pointer-events-none select-none scale-[1.01]"
-                    loading="lazy"
-                    tabIndex={-1}
-                  />
-                ) : !parsed.isPlaceholder && parsed.type === 'direct' ? (
-                  <video
-                    src={`${parsed.embedUrl}#t=0.5`}
-                    preload="metadata"
-                    muted
-                    playsInline
-                    className="w-full h-full object-cover pointer-events-none"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-4 text-white/80 select-none">
-                    <Film className="w-10 h-10 mb-2 opacity-40" />
-                    <span className="text-[11px] font-light opacity-75 line-clamp-1 px-4 text-center">
-                      {title}
-                    </span>
-                  </div>
-                )}
-
-                {/* Clickable Transparent Overlay + Subtle Hover Vignette */}
-                <div className="absolute inset-0 z-10 bg-[#1B3252]/15 group-hover:bg-[#1B3252]/35 transition-colors duration-300" />
-
-                {/* Soft Neumorphic Play Button in Center */}
-                <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full neu-dial flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-xl">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full neu-button-primary flex items-center justify-center text-white">
-                      <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Duration Badge */}
-                {video.duration && (
-                  <div className="absolute bottom-2.5 rtl:right-2.5 ltr:left-2.5 z-20 neu-pill px-2.5 py-1 rounded-full text-[11px] font-mono text-[#243B5D] bg-white/80 backdrop-blur-sm flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-[#3D5A80]" />
-                    <span>{video.duration}</span>
-                  </div>
-                )}
-
-                {/* Category Pill Top Left/Right */}
-                {category && (
-                  <div className="absolute top-2.5 rtl:right-2.5 ltr:left-2.5 z-20 neu-pill px-3 py-1 rounded-full text-[11px] font-light text-[#243B5D] bg-white/85 backdrop-blur-sm">
-                    {category}
-                  </div>
-                )}
-
-                {/* Platform Badge (Aparat / YouTube / Placeholder) */}
-                <div className="absolute top-2.5 rtl:left-2.5 ltr:right-2.5 z-20 px-2 py-0.5 rounded-full text-[10px] font-light bg-[#1B3252]/70 text-white backdrop-blur-sm">
-                  {parsed.platformName}
-                </div>
-              </div>
+              {/* Automatic Preview / Thumbnail derived strictly from the Video URL */}
+              <LazyVideoPreview parsed={parsed} title={title} />
 
               {/* Video Info */}
               <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between">
                 <div>
+                  {/* Clean unboxed metadata row */}
+                  {(category || video.duration) && (
+                    <div className="flex items-center gap-2 text-xs text-[#526987] mb-1.5 flex-wrap">
+                      {category && <span>{category}</span>}
+                      {category && video.duration && <span aria-hidden="true">·</span>}
+                      {video.duration && (
+                        <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                          <Clock className="w-3 h-3" />
+                          {video.duration}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <h3
                     itemProp="name"
-                    className="text-base sm:text-lg font-normal text-[#243B5D] mb-1.5 leading-snug line-clamp-2 group-hover:text-[#3D5A80] transition-colors"
+                    className="text-base sm:text-lg font-medium text-[#1B3252] mb-1.5 leading-snug line-clamp-2 group-hover:text-[#3D5A80] transition-colors"
                   >
                     {title}
                   </h3>
                   <p
                     itemProp="description"
-                    className="text-xs sm:text-sm font-light text-[#71839A] leading-relaxed line-clamp-2"
+                    className="text-xs sm:text-sm font-normal text-[#5C718A] leading-relaxed line-clamp-2"
                   >
                     {description}
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-white/60 flex items-center justify-between text-xs text-[#71839A] font-light">
-                  <span className="flex items-center gap-1.5">
+                <div className="mt-4 pt-3 border-t border-white/60 flex items-center justify-between text-xs text-[#5C718A]">
+                  <span className="flex items-center gap-1.5 tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-[#3D5A80]" />
                     <span itemProp="uploadDate">{video.date || (isFa ? '۱۴۰۴' : '2026')}</span>
                   </span>
 
-                  <span className="text-[#3D5A80] group-hover:underline flex items-center gap-1 text-[11px] font-normal">
+                  <span className="text-[#3D5A80] group-hover:underline flex items-center gap-1 text-xs font-medium">
                     <span>{isFa ? 'مشاهده ویدیو' : 'Watch Video'}</span>
                     <Play className="w-3 h-3 fill-current" />
                   </span>
                 </div>
               </div>
-            </motion.article>
+            </article>
           );
         })}
       </div>
@@ -217,42 +310,43 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
                 setActiveVideo(null);
                 setDemoPlaying(false);
               }}
-              className="absolute inset-0 bg-[#1B3252]/60 backdrop-blur-md"
+              className="absolute inset-0 bg-[#1B3252]/65 backdrop-blur-sm"
             />
 
             {/* Modal Dialog Card */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
               className="relative w-full max-w-4xl neu-panel p-4 sm:p-6 z-10 max-h-[92vh] flex flex-col overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Top Bar */}
-              <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-white/60 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full neu-dial flex items-center justify-center text-[#3D5A80]">
+              <div className="flex items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-white/60 mb-4">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full neu-dial flex items-center justify-center text-[#3D5A80] shrink-0">
                     <Film className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base sm:text-lg font-normal text-[#243B5D]">
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-lg font-medium text-[#1B3252] truncate">
                       {activeVideo.title?.[lang] || activeVideo.title?.fa}
                     </h3>
-                    <div className="flex items-center gap-2 text-xs text-[#71839A] font-light mt-0.5">
+                    <div className="flex items-center gap-2 text-xs text-[#5C718A] font-normal mt-0.5">
                       <span>{activeVideo.category?.[lang] || activeVideo.category?.fa}</span>
-                      {activeVideo.duration && <span>• {activeVideo.duration}</span>}
+                      {activeVideo.duration && <span>· {activeVideo.duration}</span>}
                     </div>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setActiveVideo(null);
                     setDemoPlaying(false);
                   }}
-                  className="neu-button p-2 rounded-full text-[#71839A] hover:text-[#243B5D] cursor-pointer"
-                  aria-label="Close"
+                  className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#5C718A] hover:text-[#1B3252] flex items-center justify-center cursor-pointer shrink-0"
+                  aria-label={isFa ? 'بستن' : 'Close'}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -260,7 +354,6 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
 
               {/* Video Player Screen Container */}
               <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black relative shadow-inner neu-recessed flex items-center justify-center">
-                {/* 1. Aparat / YouTube / Vimeo Iframe */}
                 {(parsedActiveVideo.type === 'aparat' ||
                   parsedActiveVideo.type === 'youtube' ||
                   parsedActiveVideo.type === 'vimeo') && (
@@ -273,62 +366,60 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
                   />
                 )}
 
-                {/* 2. Direct MP4 Video */}
                 {parsedActiveVideo.type === 'direct' && !parsedActiveVideo.isPlaceholder && (
                   <video
                     controls
                     autoPlay
+                    playsInline
                     className="w-full h-full object-contain"
                     poster={parsedActiveVideo.autoThumbnailUrl || undefined}
                     src={parsedActiveVideo.embedUrl}
                   >
-                    {isFa ? 'مرورگر شما از پخش این فرمت ویدیو پشتیبانی نمی‌کند.' : 'Your browser does not support video playback.'}
+                    {isFa
+                      ? 'مرورگر شما از پخش این فرمت ویدیو پشتیبانی نمی‌کند.'
+                      : 'Your browser does not support video playback.'}
                   </video>
                 )}
 
-                {/* 3. Placeholder Screen (If URL is placeholder or empty) */}
                 {parsedActiveVideo.isPlaceholder && (
                   <div className="w-full h-full relative flex flex-col items-center justify-center p-6 text-center text-white bg-gradient-to-br from-[#1B3252] via-[#243B5D] to-[#3D5A80] overflow-hidden">
-                    {/* Background Soft Glow Circles */}
-                    <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#8FA8C8]/10 blur-3xl" />
-                    <div className="absolute -bottom-20 -left-20 w-64 h-64 rounded-full bg-[#3D5A80]/20 blur-3xl" />
-
                     {!demoPlaying ? (
                       <div className="relative z-10 max-w-lg space-y-4">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-2xl">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto bg-white/10 border border-white/20 flex items-center justify-center shadow-2xl">
                           <Play className="w-8 h-8 text-white fill-white rtl:translate-x-[-2px] ltr:translate-x-[2px]" />
                         </div>
 
                         <div>
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-light mb-2 border border-amber-300/30">
+                          <div className="inline-flex items-center gap-1.5 text-amber-200 text-xs font-medium mb-2">
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>{isFa ? 'پلی‌هولدر اختصاصی ویدیو' : 'Video Placeholder Ready'}</span>
+                            <span>{isFa ? 'پیش‌نمایش آماده ویدیو' : 'Video Placeholder Ready'}</span>
                           </div>
-                          <h4 className="text-lg sm:text-xl font-normal text-white">
+                          <h4 className="text-lg sm:text-xl font-medium text-white">
                             {activeVideo.title?.[lang] || activeVideo.title?.fa}
                           </h4>
-                          <p className="text-xs sm:text-sm text-[#D6E4F0] font-light mt-1.5 leading-relaxed">
+                          <p className="text-xs sm:text-sm text-[#D6E4F0] font-normal mt-1.5 leading-relaxed">
                             {isFa
-                              ? 'این کادر نمونه است. شما می‌توانید در پنل مدیریت لینک ویدیوی آپارات (Aparat)، یوتیوب یا لینک فایل MP4 خود را درج نمایید تا بلافاصله اینجا پخش شود.'
-                              : 'This is an active video placeholder. You can paste your Aparat, YouTube, or direct MP4 URL in the admin panel to play it here.'}
+                              ? 'می‌توانید در پنل مدیریت لینک ویدیوی آپارات (Aparat)، یوتیوب یا لینک فایل MP4 خود را درج نمایید تا بلافاصله اینجا پخش شود.'
+                              : 'Paste your Aparat, YouTube, or direct MP4 URL in the admin panel to play it here.'}
                           </p>
                         </div>
 
                         <div className="pt-2 flex items-center justify-center gap-3">
                           <button
+                            type="button"
                             onClick={() => setDemoPlaying(true)}
-                            className="neu-button-primary px-5 py-2.5 rounded-full text-xs font-normal text-white shadow-lg flex items-center gap-2 cursor-pointer"
+                            className="neu-button-primary px-5 py-2.5 rounded-full text-xs font-medium text-white shadow-lg flex items-center gap-2 cursor-pointer"
                           >
                             <Play className="w-4 h-4 fill-white" />
-                            <span>{isFa ? 'پخش آزمایشی نمونه (Demo Player)' : 'Play Educational Demo'}</span>
+                            <span>{isFa ? 'پخش آزمایشی نمونه' : 'Play Demo'}</span>
                           </button>
                         </div>
                       </div>
                     ) : (
-                      // Interactive Educational Demo Player
                       <video
                         controls
                         autoPlay
+                        playsInline
                         className="w-full h-full object-contain"
                         src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
                       />
@@ -339,7 +430,7 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
 
               {/* Bottom Video Description & Actions */}
               <div className="mt-4 pt-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                <p className="text-[#526987] font-light leading-relaxed max-w-2xl">
+                <p className="text-[#526987] font-normal leading-relaxed max-w-2xl">
                   {activeVideo.description?.[lang] || activeVideo.description?.fa}
                 </p>
 
@@ -348,7 +439,7 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
                     href={activeVideo.videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="neu-button px-3.5 py-1.5 rounded-full text-[#3D5A80] hover:text-[#243B5D] flex items-center gap-1.5 shrink-0"
+                    className="neu-button min-h-[38px] px-4 py-1.5 rounded-full text-[#243B5D] flex items-center gap-1.5 shrink-0 whitespace-nowrap"
                   >
                     <span>{isFa ? 'مشاهده در صفحه اصلی' : 'Open Video Link'}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -359,6 +450,6 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
           </div>
         )}
       </AnimatePresence>
-    </motion.section>
+    </section>
   );
 };
