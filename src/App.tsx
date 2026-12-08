@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Language } from './types';
 import { ContentProvider, useSiteContent } from './context/ContentContext';
 import { ProgressBar } from './components/ProgressBar';
@@ -18,6 +19,7 @@ import { TestimonialsSection } from './components/TestimonialsSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { SeoManager } from './components/SeoManager';
+import { LanguageTransitionOverlay, SMOOTH_EASE } from './components/MotionPrimitives';
 
 // Code-split heavy admin & resume modal views so mobile visitors load fast
 const ResumeModal = lazy(() =>
@@ -49,11 +51,35 @@ function ViewLoadingFallback({ lang }: { lang: Language }) {
 
 function MainSite() {
   const [lang, setLang] = useState<Language>('fa');
+  const [targetLang, setTargetLang] = useState<Language>('fa');
+  const [isSwitchingLang, setIsSwitchingLang] = useState(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const { activeView, isAdminLoggedIn, setActiveView } = useSiteContent();
 
+  const swapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (swapTimerRef.current) clearTimeout(swapTimerRef.current);
+      if (endTimerRef.current) clearTimeout(endTimerRef.current);
+    };
+  }, []);
+
   const toggleLanguage = () => {
-    setLang((prev) => (prev === 'fa' ? 'en' : 'fa'));
+    if (isSwitchingLang) return;
+    const nextLang: Language = lang === 'fa' ? 'en' : 'fa';
+    setTargetLang(nextLang);
+    setIsSwitchingLang(true);
+
+    // Swap RTL <-> LTR at the midpoint of the frosted veil for a silky transition
+    swapTimerRef.current = setTimeout(() => {
+      setLang(nextLang);
+    }, 190);
+
+    endTimerRef.current = setTimeout(() => {
+      setIsSwitchingLang(false);
+    }, 480);
   };
 
   const returnToPublicSite = () => {
@@ -86,12 +112,16 @@ function MainSite() {
       {/* Dynamic SEO & Structured Data Manager */}
       <SeoManager lang={lang} />
 
+      {/* Silky Language Switch Transition Overlay */}
+      <LanguageTransitionOverlay isSwitching={isSwitchingLang} targetLang={targetLang} />
+
       {/* Scroll Progress Bar at very top */}
       <ProgressBar lang={lang} />
 
       {/* Floating Soft Neumorphic Navigation Bar */}
       <Navbar
         lang={lang}
+        isSwitchingLang={isSwitchingLang}
         onToggleLang={toggleLanguage}
         onOpenResumeModal={() => setIsResumeModalOpen(true)}
         onOpenAdmin={() => {
@@ -100,35 +130,44 @@ function MainSite() {
         }}
       />
 
-      {/* Main Structural Flow */}
-      <main className="flex-1">
-        {/* Floating Hero Panel with Concentric Portrait Dial & Statistic Cards */}
-        <Hero
-          lang={lang}
-          onOpenResumeModal={() => setIsResumeModalOpen(true)}
-        />
+      {/* Main Structural Flow with Directional Cross-Fade on Language Change */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.main
+          key={lang}
+          initial={{ opacity: 0.35, x: lang === 'fa' ? 16 : -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0.35, x: lang === 'fa' ? -16 : 16 }}
+          transition={{ duration: 0.38, ease: SMOOTH_EASE }}
+          className="flex-1"
+        >
+          {/* Floating Hero Panel with Concentric Portrait Dial & Statistic Cards */}
+          <Hero
+            lang={lang}
+            onOpenResumeModal={() => setIsResumeModalOpen(true)}
+          />
 
-        {/* Leadership Philosophy */}
-        <PhilosophySection lang={lang} />
+          {/* Leadership Philosophy */}
+          <PhilosophySection lang={lang} />
 
-        {/* Professional Journey */}
-        <ExperienceTimeline lang={lang} />
+          {/* Professional Journey */}
+          <ExperienceTimeline lang={lang} />
 
-        {/* Achievements */}
-        <AchievementsSection lang={lang} />
+          {/* Achievements */}
+          <AchievementsSection lang={lang} />
 
-        {/* Gallery & Activities */}
-        <GallerySection lang={lang} />
+          {/* Gallery & Activities */}
+          <GallerySection lang={lang} />
 
-        {/* Video Keynotes, Documentaries & Psychometrics Media */}
-        <VideosSection lang={lang} />
+          {/* Video Keynotes, Documentaries & Psychometrics Media */}
+          <VideosSection lang={lang} />
 
-        {/* Testimonials */}
-        <TestimonialsSection lang={lang} />
+          {/* Testimonials */}
+          <TestimonialsSection lang={lang} />
 
-        {/* Contact Panel */}
-        <ContactSection lang={lang} />
-      </main>
+          {/* Contact Panel */}
+          <ContactSection lang={lang} />
+        </motion.main>
+      </AnimatePresence>
 
       {/* Soft Neumorphic Footer */}
       <Footer

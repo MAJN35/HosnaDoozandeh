@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Language, GalleryItemContent } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { parseVideoUrl } from '../utils/videoHelper';
+import { Reveal, SMOOTH_EASE } from './MotionPrimitives';
 import { Play, X, Film } from 'lucide-react';
 
 interface GallerySectionProps {
@@ -43,7 +44,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
       className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
     >
       {/* Header */}
-      <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
+      <Reveal y={22} className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
         <p className="text-xs font-medium text-[#526987]">
           {isFa ? 'نگارخانه و زیست‌بوم آموزشی' : 'Educational Environment'}
         </p>
@@ -55,7 +56,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
             ? 'تصاویری از محیط پویا، تعاملی و پرورشی دبیرستان دخترانه هما و برنامه‌های تخصصی'
             : 'Moments capturing vibrant mentorship, instructional spaces, and community advocacy'}
         </p>
-      </div>
+      </Reveal>
 
       {/* Editorial Gallery Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8">
@@ -75,87 +76,95 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
               : item.span || 'lg:col-span-6';
 
           return (
-            <article
-              key={itemKey}
-              role={hasVideo ? 'button' : undefined}
-              tabIndex={hasVideo ? 0 : undefined}
-              onClick={() => {
-                if (hasVideo) setActiveVideoItem(item);
-              }}
-              onKeyDown={(e) => {
-                if (hasVideo && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault();
-                  setActiveVideoItem(item);
-                }
-              }}
-              className={`${spanClass} neu-card p-3 sm:p-4 group flex flex-col justify-between overflow-hidden ${
-                hasVideo ? 'cursor-pointer' : ''
-              }`}
-            >
-              {/* Image / Video Cover Container */}
-              <div
-                className={`w-full ${
-                  item.aspect || 'aspect-video'
-                } rounded-[20px] overflow-hidden relative shadow-inner bg-gradient-to-br from-[#1B3252] via-[#243B5D] to-[#3D5A80] flex items-center justify-center`}
+            <Reveal key={itemKey} delay={idx * 0.09} y={26} scale={0.98} className={spanClass}>
+              <motion.article
+                whileHover={{ y: -5 }}
+                whileTap={hasVideo ? { scale: 0.99 } : undefined}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                role={hasVideo ? 'button' : undefined}
+                tabIndex={hasVideo ? 0 : undefined}
+                onClick={() => {
+                  if (hasVideo) setActiveVideoItem(item);
+                }}
+                onKeyDown={(e) => {
+                  if (hasVideo && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setActiveVideoItem(item);
+                  }
+                }}
+                className={`neu-card p-3 sm:p-4 group flex flex-col justify-between overflow-hidden h-full ${
+                  hasVideo ? 'cursor-pointer' : ''
+                }`}
               >
-                {displayImageUrl ? (
-                  <img
-                    src={displayImageUrl}
-                    alt={`${title} - حسنا دوزنده`}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImages((prev) => ({
-                        ...prev,
-                        [itemKey]: true,
-                      }))
-                    }
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/85 select-none">
-                    <Film className="w-10 h-10 mb-2 opacity-50" />
-                    <span className="text-sm font-normal line-clamp-2 max-w-md">{title}</span>
-                  </div>
-                )}
-
-                {/* Play Indicator if item has video */}
-                {hasVideo && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#1B3252]/25 group-hover:bg-[#1B3252]/40 transition-colors">
-                    <div className="w-13 h-13 rounded-full neu-dial flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-                      <div className="w-9 h-9 rounded-full neu-button-primary flex items-center justify-center text-white">
-                        <Play className="w-4 h-4 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
-                      </div>
+                {/* Image / Video Cover Container */}
+                <div
+                  className={`w-full ${
+                    item.aspect || 'aspect-video'
+                  } rounded-[20px] overflow-hidden relative shadow-inner bg-gradient-to-br from-[#1B3252] via-[#243B5D] to-[#3D5A80] flex items-center justify-center`}
+                >
+                  {displayImageUrl ? (
+                    <img
+                      src={displayImageUrl}
+                      alt={`${title} - حسنا دوزنده`}
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedImages((prev) => ({
+                          ...prev,
+                          [itemKey]: true,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/85 select-none">
+                      <Film className="w-10 h-10 mb-2 opacity-50" />
+                      <span className="text-sm font-normal line-clamp-2 max-w-md">{title}</span>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Scrim at bottom for legibility when video badge present */}
-                {hasVideo && (
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/25 to-transparent pointer-events-none" />
-                )}
+                  {/* Play Indicator if item has video */}
+                  {hasVideo && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-[#1B3252]/20 group-hover:bg-[#1B3252]/38 transition-colors duration-300">
+                      <motion.div
+                        whileHover={{ scale: 1.12 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+                        className="w-14 h-14 rounded-full neu-dial flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300"
+                      >
+                        <div className="w-9 h-9 rounded-full neu-button-primary flex items-center justify-center text-white">
+                          <Play className="w-4 h-4 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
+                        </div>
+                      </motion.div>
+                    </div>
+                  )}
 
-                {hasVideo && (
-                  <div className="absolute bottom-3 rtl:right-4 ltr:left-4 text-xs font-medium text-white flex items-center gap-1.5">
-                    <Film className="w-3.5 h-3.5" />
-                    <span>{isFa ? 'پخش ویدیو' : 'Watch Video'}</span>
-                  </div>
-                )}
-              </div>
+                  {/* Scrim at bottom for legibility when video badge present */}
+                  {hasVideo && (
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/25 to-transparent pointer-events-none" />
+                  )}
 
-              {/* Editorial Caption Area */}
-              <div className="p-4 sm:p-5 space-y-1.5">
-                {category && (
-                  <div className="text-xs font-medium text-[#526987]">{category}</div>
-                )}
-                <h3 className="text-lg sm:text-xl font-medium text-[#1B3252] tracking-tight">
-                  {title}
-                </h3>
-                <p className="text-xs sm:text-sm font-normal text-[#5C718A] leading-relaxed">
-                  {description}
-                </p>
-              </div>
-            </article>
+                  {hasVideo && (
+                    <div className="absolute bottom-3 rtl:right-4 ltr:left-4 text-xs font-medium text-white flex items-center gap-1.5">
+                      <Film className="w-3.5 h-3.5" />
+                      <span>{isFa ? 'پخش ویدیو' : 'Watch Video'}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Editorial Caption Area */}
+                <div className="p-4 sm:p-5 space-y-1.5">
+                  {category && (
+                    <div className="text-xs font-medium text-[#526987]">{category}</div>
+                  )}
+                  <h3 className="text-lg sm:text-xl font-medium text-[#1B3252] tracking-tight group-hover:text-[#3D5A80] transition-colors">
+                    {title}
+                  </h3>
+                  <p className="text-xs sm:text-sm font-normal text-[#5C718A] leading-relaxed">
+                    {description}
+                  </p>
+                </div>
+              </motion.article>
+            </Reveal>
           );
         })}
       </div>
@@ -168,14 +177,15 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
               onClick={() => setActiveVideoItem(null)}
               className="absolute inset-0 bg-[#1B3252]/65 backdrop-blur-sm"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ duration: 0.28, ease: SMOOTH_EASE }}
               className="relative w-full max-w-4xl neu-panel p-4 sm:p-6 z-10 max-h-[92vh] flex flex-col overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
@@ -193,14 +203,17 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
                     </p>
                   </div>
                 </div>
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ scale: 1.08, rotate: 90 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 22 }}
                   onClick={() => setActiveVideoItem(null)}
                   className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#5C718A] hover:text-[#1B3252] flex items-center justify-center cursor-pointer shrink-0"
                   aria-label={isFa ? 'بستن' : 'Close'}
                 >
                   <X className="w-4 h-4" />
-                </button>
+                </motion.button>
               </div>
 
               <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black relative shadow-inner neu-recessed flex items-center justify-center">

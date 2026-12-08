@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
+import { Reveal } from './MotionPrimitives';
 import { ArrowUp, Mail, FileDown } from 'lucide-react';
 
 interface FooterProps {
@@ -16,7 +18,6 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
   const hero = content?.hero;
   const contact = content?.contact;
 
-  // Secret stealth click counter for owner convenience
   const clickCountRef = useRef(0);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,79 +61,94 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
 
   return (
     <footer className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      {/* Floating Soft Neumorphic Bar */}
-      <div className="neu-panel-soft p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-        {/* Brand Details */}
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-full overflow-hidden neu-circle-node p-0.5 shrink-0 flex items-center justify-center bg-[#E5EEF7]">
-            {!avatarError ? (
-              <img
-                src={hero?.photoUrl || './profile.jpg'}
-                alt={`${brandName} - ${brandRole}`}
-                className="w-full h-full object-cover rounded-full object-top"
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarError(true)}
-              />
-            ) : (
-              <span className="text-xs font-medium text-[#3D5A80]">
-                {isFa ? 'ح.د' : 'HD'}
-              </span>
-            )}
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-base text-[#1B3252]">{brandName}</span>
-              <span aria-hidden="true" className="text-[#8FA8C8]">·</span>
-              <span className="text-xs font-normal text-[#526987]">{brandRole}</span>
+      <Reveal y={20}>
+        {/* Floating Soft Neumorphic Bar */}
+        <div className="neu-panel-soft p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          {/* Brand Details */}
+          <div className="flex items-center gap-3.5">
+            <motion.div
+              whileHover={{ scale: 1.07 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+              className="w-11 h-11 rounded-full overflow-hidden neu-circle-node p-0.5 shrink-0 flex items-center justify-center bg-[#E5EEF7]"
+            >
+              {!avatarError ? (
+                <img
+                  src={hero?.photoUrl || './profile.jpg'}
+                  alt={`${brandName} - ${brandRole}`}
+                  className="w-full h-full object-cover rounded-full object-top"
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                <span className="text-xs font-medium text-[#3D5A80]">
+                  {isFa ? 'ح.د' : 'HD'}
+                </span>
+              )}
+            </motion.div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-base text-[#1B3252]">{brandName}</span>
+                <span aria-hidden="true" className="text-[#8FA8C8]">·</span>
+                <span className="text-xs font-normal text-[#526987]">{brandRole}</span>
+              </div>
+              <p className="text-xs font-normal text-[#5C718A] mt-0.5">
+                {complexBadge} · {isFa ? 'آموزش و پرورش منطقه ۵ تهران' : 'District 5 Tehran'}
+              </p>
             </div>
-            <p className="text-xs font-normal text-[#5C718A] mt-0.5">
-              {complexBadge} · {isFa ? 'آموزش و پرورش منطقه ۵ تهران' : 'District 5 Tehran'}
-            </p>
+          </div>
+
+          {/* Action Controls */}
+          <div className="flex items-center gap-2.5">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              onClick={onOpenResumeModal}
+              className="neu-button min-h-[40px] px-4 py-2 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              id="footer-resume-btn"
+            >
+              <FileDown className="w-3.5 h-3.5 text-[#526987]" />
+              <span>{isFa ? 'رزومه رسمی' : 'Official CV'}</span>
+            </motion.button>
+
+            <motion.a
+              whileHover={{ scale: 1.08, y: -1 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              href={`mailto:${email}`}
+              className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
+              aria-label={isFa ? 'ارسال ایمیل' : 'Send Email'}
+            >
+              <Mail className="w-4 h-4" />
+            </motion.a>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08, y: -2 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              onClick={scrollToTop}
+              className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
+              aria-label={isFa ? 'بازگشت به ابتدای صفحه' : 'Back to top'}
+              title={isFa ? 'بازگشت به بالا' : 'Back to top'}
+            >
+              <ArrowUp className="w-4 h-4" />
+            </motion.button>
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenResumeModal}
-            className="neu-button min-h-[40px] px-4 py-2 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            id="footer-resume-btn"
-          >
-            <FileDown className="w-3.5 h-3.5 text-[#526987]" />
-            <span>{isFa ? 'رزومه رسمی' : 'Official CV'}</span>
-          </button>
-
-          <a
-            href={`mailto:${email}`}
-            className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
-            aria-label={isFa ? 'ارسال ایمیل' : 'Send Email'}
-          >
-            <Mail className="w-4 h-4" />
-          </a>
-
-          <button
-            type="button"
-            onClick={scrollToTop}
-            className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
-            aria-label={isFa ? 'بازگشت به ابتدای صفحه' : 'Back to top'}
-            title={isFa ? 'بازگشت به بالا' : 'Back to top'}
-          >
-            <ArrowUp className="w-4 h-4" />
-          </button>
+        {/* Domain & Copyright Subtitle */}
+        <div className="mt-6 text-center text-xs font-normal text-[#5C718A] flex flex-col sm:flex-row items-center justify-center gap-2 select-none">
+          <span onClick={handleStealthTrigger} className="cursor-default">
+            {isFa
+              ? 'تمامی حقوق محفوظ است © ۱۴۰۴ حسنا دوزنده'
+              : 'All rights reserved © 2026 Hosna Doozandeh'}
+          </span>
+          <span className="hidden sm:inline text-[#8FA8C8]" aria-hidden="true">·</span>
+          <span className="font-mono text-[11px]">{website}</span>
         </div>
-      </div>
-
-      {/* Domain & Copyright Subtitle */}
-      <div className="mt-6 text-center text-xs font-normal text-[#5C718A] flex flex-col sm:flex-row items-center justify-center gap-2 select-none">
-        <span onClick={handleStealthTrigger} className="cursor-default">
-          {isFa
-            ? 'تمامی حقوق محفوظ است © ۱۴۰۴ حسنا دوزنده'
-            : 'All rights reserved © 2026 Hosna Doozandeh'}
-        </span>
-        <span className="hidden sm:inline text-[#8FA8C8]" aria-hidden="true">·</span>
-        <span className="font-mono text-[11px]">{website}</span>
-      </div>
+      </Reveal>
     </footer>
   );
 };
