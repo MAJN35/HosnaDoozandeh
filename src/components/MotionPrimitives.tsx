@@ -11,6 +11,47 @@ import type { Transition } from 'motion/react';
 export const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 /** Back-compat alias. */
 export const SMOOTH_EASE = EASE;
+/** Accelerating curve, used only for exits (language-switch content out). */
+export const EASE_IN: [number, number, number, number] = [0.55, 0, 0.75, 0.25];
+
+/** CSS `cubic-bezier()` string for a 4-number curve. */
+export const cssEase = (c: readonly number[]) => `cubic-bezier(${c.join(',')})`;
+
+/**
+ * Language-switch choreography ("ink rewrites, paper stays"). All values in ms / px.
+ * Only content units, the header inner row, the progress fill and the brass rule
+ * animate; translateX / scaleX / opacity only.
+ */
+export const LANG = {
+  thumbMs: 180,
+  exitMs: 150,
+  exitTravel: 8,
+  enterMs: 280,
+  enterTravel: 12,
+  enterStagger: 40,
+  maxStaggerTiers: 3,
+  maxUnits: 6,
+  cancelMs: 160,
+  /** Max wait for the target language's fonts after the swap. */
+  fontWaitMaxMs: 250,
+  /** Content may never stay fully hidden longer than this. */
+  hiddenMaxMs: 400,
+  headerOutDelay: 40,
+  headerOutMs: 110,
+  headerInMs: 260,
+  progressOutMs: 120,
+  progressInMs: 260,
+  progressInDelay: 120,
+  sweepDelay: 60,
+  sweepDrawMs: 270,
+  sweepRetractMs: 190,
+  sweepFadeMs: 120,
+  /** Reduced motion: opacity only. */
+  reducedOutMs: 100,
+  reducedInMs: 140,
+  /** Extra slack added to every fallback timer. */
+  fallbackSlack: 80,
+} as const;
 
 export const DURATION = {
   fast: 0.16,

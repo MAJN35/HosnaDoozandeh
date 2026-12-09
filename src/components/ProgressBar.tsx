@@ -26,13 +26,20 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ lang }) => {
       className="fixed top-0 inset-x-0 h-0.5 z-[60] pointer-events-none"
       aria-hidden="true"
     >
-      <motion.div
-        style={{
-          scaleX,
-          transformOrigin: isRtl ? 'right' : 'left',
-        }}
-        className="relative h-full w-full bg-accent"
-      />
+      {/* Fill wrapper: faded out by the language switch so the origin flip
+          (right ↔ left) happens while invisible. */}
+      <div data-lang-progress-fill="" className="h-full w-full">
+        <motion.div
+          style={{
+            scaleX,
+            transformOrigin: isRtl ? 'right' : 'left',
+          }}
+          className="relative h-full w-full bg-accent"
+        />
+      </div>
+      {/* Brass rule: drawn across the same 2px track in the new reading
+          direction during a language switch (scaleX only; idle at scaleX(0)). */}
+      <div data-lang-rule="" className="lang-rule" />
     </div>
   );
 };

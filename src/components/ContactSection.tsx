@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
@@ -10,26 +10,60 @@ interface ContactSectionProps {
   lang: Language;
 }
 
+type Topic = 'admissions' | 'academic' | 'media' | 'other';
+const TOPICS: { id: Topic; fa: string; en: string }[] = [
+  { id: 'admissions', fa: 'ثبت‌نام و امور دانش‌آموزان', en: 'Admissions & students' },
+  { id: 'academic', fa: 'همکاری علمی و پژوهشی', en: 'Academic collaboration' },
+  { id: 'media', fa: 'رسانه و مصاحبه', en: 'Media & interviews' },
+  { id: 'other', fa: 'سایر موارد', en: 'Other' },
+];
+
+// Validation errors are stored as codes and rendered at render time, so a visible
+// error switches language together with the page.
+type ErrorCode = 'nameRequired' | 'messageTooShort';
+const ERROR_TEXT: Record<ErrorCode, Record<Language, string>> = {
+  nameRequired: { fa: 'لطفاً نام خود را وارد کنید.', en: 'Please enter your name.' },
+  messageTooShort: {
+    fa: 'لطفاً متن پیام را بنویسید (دست‌کم ۱۰ نویسه).',
+    en: 'Please write your message (at least 10 characters).',
+  },
+};
+
+/** The user's own input captured at submit time; the mailto text is derived from it per language. */
+interface PreparedMessage {
+  name: string;
+  subject: string;
+  message: string;
+  topic: Topic;
+}
+
 export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
   const { content } = useSiteContent();
   const isFa = lang === 'fa';
   const contact = content?.contact;
   const recipientEmail = contact?.email || 'doozandehhosna@gmail.com';
 
-  type Topic = 'admissions' | 'academic' | 'media' | 'other';
-  const TOPICS: { id: Topic; fa: string; en: string }[] = [
-    { id: 'admissions', fa: 'ثبت‌نام و امور دانش‌آموزان', en: 'Admissions & students' },
-    { id: 'academic', fa: 'همکاری علمی و پژوهشی', en: 'Academic collaboration' },
-    { id: 'media', fa: 'رسانه و مصاحبه', en: 'Media & interviews' },
-    { id: 'other', fa: 'سایر موارد', en: 'Other' },
-  ];
-
   const [formData, setFormData] = useState({ name: '', subject: '', message: '' });
   const [topic, setTopic] = useState<Topic>('admissions');
-  const [errors, setErrors] = useState<{ name?: string; message?: string }>({});
+  const [errors, setErrors] = useState<{ name?: ErrorCode; message?: ErrorCode }>({});
 
-  const [preparedMailto, setPreparedMailto] = useState<string | null>(null);
-  const [preparedSummary, setPreparedSummary] = useState<string>('');
+  const [prepared, setPrepared] = useState<PreparedMessage | null>(null);
+
+  // Recomputed when the language changes; the user's own text is never altered.
+  const { preparedMailto, preparedSummary } = useMemo(() => {
+    if (!prepared) return { preparedMailto: null as string | null, preparedSummary: '' };
+    const topicLabel = TOPICS.find((x) => x.id === prepared.topic)!;
+    const subject =
+      prepared.subject ||
+      (isFa ? `${topicLabel.fa} | پیام از وب‌سایت` : `${topicLabel.en} | Website enquiry`);
+    const body = isFa
+      ? `${prepared.message}\n\n—\n${prepared.name}\nموضوع: ${topicLabel.fa}`
+      : `${prepared.message}\n\n—\n${prepared.name}\nTopic: ${topicLabel.en}`;
+    return {
+      preparedMailto: `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      preparedSummary: `${subject}\n\n${body}`,
+    };
+  }, [prepared, isFa, recipientEmail]);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState(false);
 
@@ -51,15 +85,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
   };
 
   const validate = () => {
-    const next: { name?: string; message?: string } = {};
-    if (!formData.name.trim()) {
-      next.name = isFa ? 'لطفاً نام خود را وارد کنید.' : 'Please enter your name.';
-    }
-    if (formData.message.trim().length < 10) {
-      next.message = isFa
-        ? 'لطفاً متن پیام را بنویسید (دست‌کم ۱۰ نویسه).'
-        : 'Please write your message (at least 10 characters).';
-    }
+    const next: { name?: ErrorCode; message?: ErrorCode } = {};
+    if (!formData.name.trim()) next.name = 'nameRequired';
+    if (formData.message.trim().length < 10) next.message = 'messageTooShort';
     return next;
   };
 
@@ -86,8 +114,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
 
     const mailtoHref = `mailto:${recipientEmail}?subject=${encodeURIComponent(cleanSubject)}&body=${encodeURIComponent(fullBody)}`;
 
-    setPreparedMailto(mailtoHref);
-    setPreparedSummary(`${cleanSubject}\n\n${fullBody}`);
+    setPrepared({ name: cleanName, subject: formData.subject.trim(), message: cleanMessage, topic });
 
     try {
       window.location.href = mailtoHref;
@@ -95,6 +122,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
       // The user can also use the buttons on the confirmation screen.
     }
   };
+
+  // dir="auto" keeps typed Persian RTL in the English UI (and vice versa). An empty field
+  // follows the page direction explicitly, because old engines resolve an empty
+  // dir="auto" field to LTR, which would misalign the caret and placeholder in Persian.
+  const pageDir: 'rtl' | 'ltr' = isFa ? 'rtl' : 'ltr';
+  const autoDir = (value: string): 'auto' | 'rtl' | 'ltr' => (value ? 'auto' : pageDir);
 
   const fieldProps = (key: 'name' | 'message') => ({
     'aria-invalid': errors[key] ? (true as const) : undefined,
@@ -189,7 +222,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        setPreparedMailto(null);
+                        setPrepared(null);
                         setFormData({ name: '', subject: '', message: '' });
                       }}
                       className="btn btn-ghost text-sm"
@@ -258,6 +291,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                       <input
                         id="contact-name"
                         type="text"
+                        dir={autoDir(formData.name)}
                         autoComplete="name"
                         required
                         {...fieldProps('name')}
@@ -269,7 +303,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                         className="w-full px-4 py-3 rounded-xl field text-base sm:text-[0.9375rem] min-h-12 transition-shadow duration-200"
                       />
                       {errors.name && (
-                        <p id="contact-name-error" className="field-error">{errors.name}</p>
+                        <p id="contact-name-error" className="field-error">{ERROR_TEXT[errors.name][lang]}</p>
                       )}
                     </div>
 
@@ -281,6 +315,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                       <input
                         id="contact-subject"
                         type="text"
+                        dir={autoDir(formData.subject)}
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                         className="w-full px-4 py-3 rounded-xl field text-base sm:text-[0.9375rem] min-h-12 transition-shadow duration-200"
@@ -293,6 +328,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                       </label>
                       <textarea
                         id="contact-message"
+                        dir={autoDir(formData.message)}
                         required
                         rows={5}
                         {...fieldProps('message')}
@@ -309,7 +345,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                         className="w-full px-4 py-3 rounded-xl field text-base sm:text-[0.9375rem] min-h-12 resize-y transition-shadow duration-200"
                       />
                       {errors.message && (
-                        <p id="contact-message-error" className="field-error">{errors.message}</p>
+                        <p id="contact-message-error" className="field-error">{ERROR_TEXT[errors.message][lang]}</p>
                       )}
                     </div>
 

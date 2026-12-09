@@ -64,7 +64,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           {/* Text column */}
-          <div className="lg:col-span-7 flex flex-col items-start order-2 lg:order-1">
+          <div data-lang-unit="" className="lg:col-span-7 flex flex-col items-start order-2 lg:order-1">
             <motion.p {...fadeUp(0.05)} className="t-eyebrow">
               {eyebrowText}
             </motion.p>
@@ -146,7 +146,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
           </div>
 
           {/* Portrait column */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end order-1 lg:order-2">
+          <div data-lang-unit="" className="lg:col-span-5 flex justify-center lg:justify-end order-1 lg:order-2">
             <motion.figure
               {...fadeUp(0.1)}
               className="relative w-full max-w-[14.5rem] sm:max-w-[18.5rem] lg:max-w-[23rem]"
@@ -199,7 +199,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
 
         {/* Key figures */}
         {stats.length > 0 && (
-          <dl className="mt-12 sm:mt-16 grid grid-cols-3 rounded-2xl border border-line bg-surface shadow-card overflow-hidden">
+          <dl data-lang-unit="" className="mt-12 sm:mt-16 grid grid-cols-3 rounded-2xl border border-line bg-surface shadow-card overflow-hidden">
             {stats.map((stat, idx) => {
               const { figure, unit } = splitFigure(stat?.value?.[lang] || stat?.value?.fa || '');
               return (

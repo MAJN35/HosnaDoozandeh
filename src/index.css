@@ -565,3 +565,38 @@
     padding: 0 !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   language transition
+   Choreography lives in src/hooks/useLanguageTransition.ts (inline styles,
+   transform/opacity only). These rules are the static parts.
+   -------------------------------------------------------------------------- */
+/* Each language label keeps its own face, independent of the page direction,
+   so the control's glyphs and box never change on a switch. */
+.lang-seg[lang="fa"] {
+  font-family: var(--font-sans);
+  line-height: 1;
+}
+.lang-seg[lang="en"] {
+  font-family: var(--font-latin);
+  line-height: 1;
+}
+/* Mobile quick button: same width in both languages (no header reflow). */
+.lang-quick {
+  min-width: 76px;
+  justify-content: center;
+}
+/* Brass rule on the progress track; idle = collapsed. */
+.lang-rule {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-rule {
+    display: none;
+  }
+}

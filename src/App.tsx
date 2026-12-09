@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Language } from './types';
+import { useLanguageTransition } from './hooks/useLanguageTransition';
 import { ContentProvider, useSiteContent } from './context/ContentContext';
 import { ProgressBar } from './components/ProgressBar';
 import { Navbar } from './components/Navbar';
@@ -20,14 +20,6 @@ import { ContactSection } from './components/ContactSection';
 import { EducationSection } from './components/EducationSection';
 import { Footer } from './components/Footer';
 import { SeoManager } from './components/SeoManager';
-import {
-  DURATION,
-  EASE,
-  TransitionOrigin,
-} from './components/MotionPrimitives';
-
-// Language switch = quick in-place cross-fade (no remount, no layout animation).
-const LANG_FADE_OUT_MS = 140;
 
 // Code-split heavy admin & resume modal views so mobile visitors load fast
 const loadResumeModal = () => import('./components/ResumeModal');
@@ -59,19 +51,11 @@ function ViewLoadingFallback({ lang }: { lang: Language }) {
 }
 
 function MainSite() {
-  const [lang, setLang] = useState<Language>('fa');
-  const [targetLang, setTargetLang] = useState<Language>('fa');
-  const [isSwitchingLang, setIsSwitchingLang] = useState(false);
+  // Language + switch choreography live in an external state machine
+  // (src/hooks/useLanguageTransition.ts); a click never re-renders this tree.
+  const { lang, controller: langSwitch, statusRef } = useLanguageTransition();
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const { activeView, isAdminLoggedIn, setActiveView } = useSiteContent();
-
-  const swapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (swapTimerRef.current) clearTimeout(swapTimerRef.current);
-    };
-  }, []);
 
   // Warm the CV sheet chunk once the page is idle so "View CV" opens instantly.
   useEffect(() => {
@@ -82,27 +66,6 @@ function MainSite() {
     }, 2500);
     return () => window.clearTimeout(id);
   }, []);
-
-  // `origin` is accepted for API compatibility with Navbar; no longer used.
-  const toggleLanguage = (_origin?: TransitionOrigin) => {
-    if (isSwitchingLang) return;
-    const nextLang: Language = lang === 'fa' ? 'en' : 'fa';
-
-    setTargetLang(nextLang);
-    setIsSwitchingLang(true);
-
-    // Fade content out, swap language + direction while invisible, fade back in.
-    swapTimerRef.current = setTimeout(() => {
-      setLang(nextLang);
-      setIsSwitchingLang(false);
-    }, LANG_FADE_OUT_MS);
-  };
-
-  const langFade = { opacity: isSwitchingLang ? 0 : 1 };
-  const langFadeTransition = {
-    duration: isSwitchingLang ? LANG_FADE_OUT_MS / 1000 : DURATION.base,
-    ease: EASE,
-  };
 
   const returnToPublicSite = () => {
     try {
@@ -147,11 +110,12 @@ function MainSite() {
       </a>
 
       {/* Floating Soft Liquid-Porcelain Navigation Bar */}
+      {/* Persistent live region: announces the new language after each swap */}
+      <div ref={statusRef} className="sr-only" role="status" aria-live="polite" aria-atomic="true" />
+
       <Navbar
         lang={lang}
-        targetLang={isSwitchingLang ? targetLang : lang}
-        isSwitchingLang={isSwitchingLang}
-        onToggleLang={toggleLanguage}
+        langSwitch={langSwitch}
         onOpenResumeModal={() => setIsResumeModalOpen(true)}
         onOpenAdmin={() => {
           window.location.hash = '#admin';
@@ -159,13 +123,9 @@ function MainSite() {
         }}
       />
 
-      {/* Main content: cross-fades in place on language switch (never remounts) */}
-      <motion.main
-          initial={false}
-          animate={langFade}
-          transition={langFadeTransition}
-          className="flex-1 relative z-10"
-        >
+      {/* Main content: never animated as a whole. Only its in-viewport content
+          units (.page-container / hero columns) move during a language switch. */}
+      <main className="flex-1 relative z-10">
           {/* Floating Hero Panel with Liquid Portrait Aura & Statistic Cards */}
           <Hero
             lang={lang}
@@ -204,11 +164,10 @@ function MainSite() {
 
           {/* Contact */}
           <ContactSection lang={lang} />
-        </motion.main>
+        </main>
 
       {/* Soft Neumorphic Footer */}
-      <motion.div initial={false} animate={langFade} transition={langFadeTransition}>
-        <Footer
+      <Footer
           lang={lang}
           onOpenResumeModal={() => setIsResumeModalOpen(true)}
           onOpenAdmin={() => {
@@ -216,7 +175,6 @@ function MainSite() {
             setActiveView('admin');
           }}
         />
-      </motion.div>
 
       {/* Official Resume Sheet Modal (loaded on demand) */}
       {isResumeModalOpen && (

@@ -1,34 +1,46 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { DURATION, EASE, HOVER_LIFT, TAP_PRESS, TWEEN, TransitionOrigin } from './MotionPrimitives';
-import { FileDown, Globe, Menu, X } from 'lucide-react';
+import { DURATION, EASE, HOVER_LIFT, LANG, TAP_PRESS, TWEEN } from './MotionPrimitives';
+import { FileDown, Menu, X } from 'lucide-react';
+import { LangTransitionController, useLangSwitchState } from '../hooks/useLanguageTransition';
 
 interface NavbarProps {
   lang: Language;
-  targetLang?: Language;
-  isSwitchingLang?: boolean;
-  onToggleLang: (origin?: TransitionOrigin) => void;
+  /** Language-switch orchestrator (state machine outside React render). */
+  langSwitch: LangTransitionController;
   onOpenResumeModal: () => void;
   onOpenAdmin?: () => void;
 }
 
+/** Width of one segment of the desktop فا | EN control (px, ≥ 44). */
+const SEG_W = 46;
+
 export const Navbar: React.FC<NavbarProps> = ({
   lang,
-  targetLang,
-  isSwitchingLang = false,
-  onToggleLang,
+  langSwitch,
   onOpenResumeModal,
 }) => {
   const { content } = useSiteContent();
+  // Subscribes to the switch only: the thumb moves on the click frame
+  // without re-rendering the page.
+  const { target: displayLang, phase } = useLangSwitchState(langSwitch);
+  const switching = phase !== 'idle';
+  const reduceMotion = useReducedMotion();
+  const hamburgerRef = useRef<HTMLButtonElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('#about');
   const [hoveredSection, setHoveredSection] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const isFa = lang === 'fa';
-  const displayLang = targetLang || lang;
+  const prefetch = langSwitch.prefetch;
+  const intentProps = {
+    onPointerEnter: prefetch,
+    onFocus: prefetch,
+    onTouchStart: prefetch,
+  };
 
   const navLinks = [
     { href: '#about', label: { fa: 'درباره من', en: 'About' } },
@@ -92,13 +104,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, []);
 
-  const triggerLanguageFromElement = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    onToggleLang({
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    });
-  };
+  const segments: Array<{ code: Language; short: string; srRest: string; full: string }> = [
+    { code: 'fa', short: 'فا', srRest: 'رسی', full: 'فارسی' },
+    { code: 'en', short: 'EN', srRest: 'glish', full: 'English' },
+  ];
+  // Mobile quick button: the language you'd go to from the in-flight target.
+  const quickTarget: Language = displayLang === 'fa' ? 'en' : 'fa';
 
   const avatarSrc = content?.hero?.photoUrl || '/profile.jpg';
   const brandName =
@@ -143,7 +154,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             : 'bg-transparent border-transparent'
         }`}
       >
-        <div className="page-container h-16 flex items-center justify-between gap-4">
+        {/* Inner row: the only part of the header that fades during a language
+            switch (opacity only). The bar surface above never animates. */}
+        <div data-lang-header-row="" className="page-container h-16 flex items-center justify-between gap-4">
           {/* Brand */}
           <a
             href="#about"
@@ -183,7 +196,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Primary navigation (desktop) */}
           <nav
-            key={lang}
             aria-label={isFa ? 'منوی اصلی' : 'Primary Navigation'}
             onMouseLeave={() => setHoveredSection(null)}
             className="hidden lg:flex items-center gap-0.5"
@@ -205,7 +217,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   {isHighlighted && (
                     <motion.span
-                      layoutId="nav-liquid-capsule"
+                      layoutId={`nav-capsule-${lang}`}
                       transition={{ duration: DURATION.base, ease: EASE }}
                       className="absolute inset-x-2.5 xl:inset-x-3.5 bottom-1.5 h-0.5 rounded-full bg-accent"
                       aria-hidden="true"
@@ -219,49 +231,47 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Actions */}
           <div className="flex items-center gap-2 shrink-0 xl:ps-4 xl:border-s xl:border-line">
-            {/* Segmented language switch: فا | EN */}
-            <motion.button
-              type="button"
+            {/* Segmented language switch: فا | EN (two real buttons, fixed LTR order) */}
+            <div
+              role="group"
+              aria-label="زبان / Language"
+              aria-busy={switching || undefined}
               dir="ltr"
-              whileHover={HOVER_LIFT}
-              whileTap={TAP_PRESS}
-              transition={TWEEN}
-              onClick={triggerLanguageFromElement}
-              disabled={isSwitchingLang}
-              className="hidden sm:flex relative h-11 p-1 rounded-full items-center cursor-pointer shrink-0 select-none bg-surface-sunken border border-line"
-              aria-label={isFa ? 'Switch to English' : 'تغییر زبان به فارسی'}
-              title={isFa ? 'Switch to English' : 'تغییر زبان به فارسی'}
-              id="nav-lang-toggle-btn"
-              lang={isFa ? 'en' : 'fa'}
+              className="lang-switch hidden sm:flex relative h-11 rounded-full shrink-0 select-none bg-surface-sunken ring-1 ring-inset ring-line"
+              id="nav-lang-switch"
             >
-              {/* Sliding thumb: transform-only, unaffected by page direction reflow */}
+              {/* Sliding thumb: transform-only, moves on the click frame */}
               <motion.span
                 aria-hidden="true"
                 initial={false}
-                animate={{ x: displayLang === 'en' ? '100%' : '0%' }}
-                transition={{ duration: DURATION.fast, ease: EASE }}
-                className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-surface shadow-card ring-1 ring-line"
+                animate={{ x: displayLang === 'en' ? SEG_W : 0 }}
+                transition={{ duration: reduceMotion ? 0 : LANG.thumbMs / 1000, ease: EASE }}
+                className="absolute top-1 bottom-1 left-1 rounded-full bg-surface shadow-card ring-1 ring-line"
+                style={{ width: SEG_W - 8 }}
               />
-
-              {/* Persian Side */}
-              <span
-                className={`relative z-10 w-10 h-full flex items-center justify-center text-xs font-semibold transition-colors duration-200 ${
-                  displayLang === 'fa' ? 'text-ink' : 'text-ink-4'
-                }`}
-                lang="fa"
-              >
-                فا
-              </span>
-
-              {/* English Side */}
-              <span
-                className={`relative z-10 w-10 h-full flex items-center justify-center text-xs font-semibold transition-colors duration-200 ${
-                  displayLang === 'en' ? 'text-ink' : 'text-ink-4'
-                }`}
-              >
-                EN
-              </span>
-            </motion.button>
+              {segments.map((seg) => {
+                const pressed = displayLang === seg.code;
+                return (
+                  <button
+                    key={seg.code}
+                    type="button"
+                    lang={seg.code}
+                    data-lang={seg.code}
+                    aria-pressed={pressed}
+                    id={seg.code === 'en' ? 'nav-lang-toggle-btn' : 'nav-lang-fa-btn'}
+                    onClick={() => langSwitch.request(seg.code)}
+                    {...intentProps}
+                    style={{ width: SEG_W }}
+                    className={`lang-seg relative z-10 h-11 rounded-full flex items-center justify-center text-[0.8125rem] font-semibold cursor-pointer transition-[color,transform] duration-150 active:scale-[0.97] ${
+                      pressed ? 'text-ink' : 'text-ink-4 pointer-fine:hover:text-ink'
+                    }`}
+                  >
+                    {seg.short}
+                    <span className="sr-only">{seg.srRest}</span>
+                  </button>
+                );
+              })}
+            </div>
 
             <motion.button
               type="button"
@@ -276,8 +286,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{isFa ? 'رزومه' : 'CV'}</span>
             </motion.button>
 
+            {/* Mobile quick language button: target language word, in that language */}
+            <button
+              type="button"
+              lang={quickTarget}
+              onClick={() => langSwitch.request(quickTarget)}
+              {...intentProps}
+              className={`lang-seg lang-quick sm:hidden btn btn-secondary min-h-11 px-3 text-sm`}
+              id="nav-lang-quick-btn"
+            >
+              {quickTarget === 'en' ? 'English' : 'فارسی'}
+            </button>
+
             {/* Mobile Menu Toggle */}
             <motion.button
+              ref={hamburgerRef}
               type="button"
               whileTap={TAP_PRESS}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -352,23 +375,42 @@ export const Navbar: React.FC<NavbarProps> = ({
               ))}
             </nav>
 
-            <div className="page-container pb-4 pt-3 border-t border-line grid grid-cols-2 gap-2.5">
-              <motion.button
-                type="button"
-                whileTap={TAP_PRESS}
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setMobileMenuOpen(false);
-                  onToggleLang({
-                    x: rect.left + rect.width / 2,
-                    y: rect.top + rect.height / 2,
-                  });
-                }}
-                className="btn btn-secondary w-full"
+            <div className="page-container pb-4 pt-3 border-t border-line flex flex-col gap-2.5">
+              {/* Same segmented control as desktop, full words, full width */}
+              <div
+                role="group"
+                aria-label="زبان / Language"
+                aria-busy={switching || undefined}
+                dir="ltr"
+                className="grid grid-cols-2 p-1 gap-1 rounded-2xl bg-surface-sunken ring-1 ring-inset ring-line"
+                id="drawer-lang-switch"
               >
-                <Globe className="w-4 h-4 text-brand" aria-hidden="true" />
-                <span lang={isFa ? 'en' : 'fa'}>{isFa ? 'English' : 'فارسی'}</span>
-              </motion.button>
+                {segments.map((seg) => {
+                  const pressed = displayLang === seg.code;
+                  return (
+                    <button
+                      key={seg.code}
+                      type="button"
+                      lang={seg.code}
+                      data-lang={seg.code}
+                      aria-pressed={pressed}
+                      onClick={() => {
+                        if (seg.code === displayLang) return;
+                        langSwitch.request(seg.code);
+                        // Disclosure close: focus returns to the hamburger.
+                        setMobileMenuOpen(false);
+                        hamburgerRef.current?.focus();
+                      }}
+                      {...intentProps}
+                      className={`lang-seg min-h-12 rounded-xl text-base font-semibold transition-colors duration-150 active:scale-[0.97] ${
+                        pressed ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-ink-3'
+                      }`}
+                    >
+                      {seg.full}
+                    </button>
+                  );
+                })}
+              </div>
 
               <motion.button
                 type="button"

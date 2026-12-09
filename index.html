@@ -17,6 +17,27 @@
     <script>
       (function () {
         var w = window;
+        // 0. Language before first paint (same rules as src/i18n/language.ts):
+        //    ?lang=fa|en  >  localStorage 'hd.lang'  >  'fa'. Never writes storage.
+        try {
+          var bootLang = null;
+          var lm = /[?&]lang=([^&#]*)/i.exec(w.location.search || '');
+          if (lm) {
+            var lv = String(lm[1]).toLowerCase();
+            if (lv === 'fa' || lv === 'en') bootLang = lv;
+          }
+          if (!bootLang) {
+            try {
+              var sv = w.localStorage ? w.localStorage.getItem('hd.lang') : null;
+              if (sv === 'fa' || sv === 'en') bootLang = sv;
+            } catch (e) {}
+          }
+          if (!bootLang) bootLang = 'fa';
+          var rootEl = document.documentElement;
+          rootEl.setAttribute('lang', bootLang);
+          rootEl.setAttribute('dir', bootLang === 'en' ? 'ltr' : 'rtl');
+          w.__BOOT_LANG__ = bootLang;
+        } catch (e) {}
         try {
           if (typeof w.globalThis === 'undefined') { w.globalThis = w; }
           if (typeof w.queueMicrotask !== 'function') {
@@ -166,11 +187,12 @@
     <link rel="mask-icon" href="/favicon.svg" color="#3D5A80" />
     <meta name="theme-color" content="#E8F0F8" />
 
-    <!-- Canonical & Hreflang Links for Persian & Bilingual Indexing -->
+    <!-- Canonical & Hreflang Links for Persian & Bilingual Indexing (SeoManager updates canonical per language at runtime).
+         Note: link-preview bots do not run JS, so /?lang=en previews with these Persian tags (no prerendered English page). -->
     <link rel="canonical" href="https://douzandeh.ir/" />
     <link rel="alternate" hreflang="fa" href="https://douzandeh.ir/" />
     <link rel="alternate" hreflang="fa-IR" href="https://douzandeh.ir/" />
-    <link rel="alternate" hreflang="en" href="https://douzandeh.ir/" />
+    <link rel="alternate" hreflang="en" href="https://douzandeh.ir/?lang=en" />
     <link rel="alternate" hreflang="x-default" href="https://douzandeh.ir/" />
 
     <!-- Primary Search Engine Meta Tags -->
