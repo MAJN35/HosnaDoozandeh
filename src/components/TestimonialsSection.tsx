@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
+import { HOVER_LIFT, LIQUID_SPRING, LiquidCard, Reveal } from './MotionPrimitives';
 import { Quote } from 'lucide-react';
 
 interface TestimonialsSectionProps {
@@ -21,56 +21,63 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ lang }
   return (
     <section
       id="testimonials"
-      className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
+      aria-labelledby="testimonials-title"
+      className="section section-band"
     >
+      <div className="page-container">
       {/* Header */}
-      <Reveal y={22} className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
-        <p className="text-xs font-medium text-[#526987]">
-          {isFa ? 'دیدگاه‌ها و اعتماد متقابل' : 'Stakeholder Perspectives'}
+      <Reveal className="section-header">
+        <p className="t-eyebrow">
+          {isFa ? 'دیدگاه‌ها' : 'Testimonials'}
         </p>
-        <h2 className="text-3xl sm:text-4xl font-medium text-[#1B3252] tracking-tight text-balance">
-          {isFa ? 'هم‌افزایی با معلمان، اولیا و ناظران' : 'Voices of Trust & Collaboration'}
+        <h2 id="testimonials-title" className="t-h2">
+          {isFa ? 'از زبان اولیا، همکاران و ناظران' : 'In the Words of Parents, Colleagues & Inspectors'}
         </h2>
-        <p className="text-sm sm:text-base font-normal text-[#5C718A] leading-relaxed">
+        <p className="t-lede">
           {isFa
-            ? 'روایت همکاران، خانواده‌ها و کارشناسان آموزشی از سبک راهبری انسان‌محور'
-            : 'Insights from faculty, parents, and district inspectors on empathetic, principled leadership'}
+            ? 'تجربه خانواده‌ها، معلمان و کارشناسان آموزشی از همکاری با مدیریت مدرسه.'
+            : 'How families, teachers and education officials describe working with her.'}
         </p>
       </Reveal>
 
       {/* Floating Liquid Porcelain Testimonial Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {testimonials.map((t, idx) => (
-          <Reveal key={t.id || idx} delay={idx * 0.1} y={26} scale={0.98}>
-            <LiquidCard className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group">
-              <div>
+          <Reveal key={t.id || idx} delay={idx * 0.1}>
+            <LiquidCard className="card p-6 sm:p-7 flex flex-col justify-between h-full">
+              <figure className="m-0 flex flex-col justify-between h-full">
+                <div>
                 <motion.div
-                  whileHover={{ scale: 1.12, rotate: -8 }}
+                  whileHover={HOVER_LIFT}
                   transition={LIQUID_SPRING}
-                  className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#526987] mb-5"
+                  className="icon-tile w-10 h-10 mb-5 bg-accent-soft border-accent/20 text-accent-ink"
                 >
-                  <Quote className="w-4 h-4" />
+                  <Quote className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
                 </motion.div>
 
-                <p className="text-sm font-normal text-[#243B5D] leading-relaxed mb-6">
-                  «{t.quote?.[lang] || t.quote?.fa || ''}»
-                </p>
-              </div>
+                <blockquote className="t-body text-ink-2 mb-6">
+                  {isFa ? '«' : '“'}
+                  {t.quote?.[lang] || t.quote?.fa || ''}
+                  {isFa ? '»' : '”'}
+                </blockquote>
+                </div>
 
-              <div className="pt-4 border-t border-white/60">
-                <div className="text-sm font-medium text-[#1B3252]">
+              <figcaption className="pt-4 border-t border-line">
+                <div className="text-sm font-semibold text-ink">
                   {t.author?.[lang] || t.author?.fa || ''}
                 </div>
-                <div className="text-xs font-normal text-[#5C718A] mt-0.5">
+                <div className="t-meta mt-0.5">
                   {t.role?.[lang] || t.role?.fa || ''}
                 </div>
-                <div className="text-xs font-normal text-[#526987] mt-0.5">
+                <div className="t-meta">
                   {t.institution?.[lang] || t.institution?.fa || ''}
                 </div>
-              </div>
+              </figcaption>
+              </figure>
             </LiquidCard>
           </Reveal>
         ))}
+      </div>
       </div>
     </section>
   );

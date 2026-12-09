@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { Language } from './types';
 import { ContentProvider, useSiteContent } from './context/ContentContext';
 import { ProgressBar } from './components/ProgressBar';
@@ -17,18 +17,22 @@ import { GallerySection } from './components/GallerySection';
 import { VideosSection } from './components/VideosSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { ContactSection } from './components/ContactSection';
+import { EducationSection } from './components/EducationSection';
 import { Footer } from './components/Footer';
 import { SeoManager } from './components/SeoManager';
 import {
-  LanguageTransitionOverlay,
-  LiquidBackground,
-  SMOOTH_EASE,
+  DURATION,
+  EASE,
   TransitionOrigin,
 } from './components/MotionPrimitives';
 
+// Language switch = quick in-place cross-fade (no remount, no layout animation).
+const LANG_FADE_OUT_MS = 140;
+
 // Code-split heavy admin & resume modal views so mobile visitors load fast
+const loadResumeModal = () => import('./components/ResumeModal');
 const ResumeModal = lazy(() =>
-  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }))
+  loadResumeModal().then((m) => ({ default: m.ResumeModal }))
 );
 const AdminLogin = lazy(() =>
   import('./components/Admin/AdminLogin').then((m) => ({ default: m.AdminLogin }))
@@ -42,11 +46,11 @@ function ViewLoadingFallback({ lang }: { lang: Language }) {
   return (
     <div
       dir={isFa ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-[#E8F0F8] text-[#243B5D] flex items-center justify-center p-6"
+      className="min-h-screen bg-canvas text-ink-2 flex items-center justify-center p-6"
     >
-      <div className="neu-panel-soft px-8 py-6 text-center space-y-3">
-        <div className="w-8 h-8 mx-auto rounded-full border-2 border-[#3D5A80]/25 border-t-[#3D5A80] animate-spin" />
-        <p className="text-sm text-[#526987]">
+      <div className="card px-8 py-6 text-center space-y-3">
+        <div className="w-8 h-8 mx-auto rounded-full border-2 border-brand/20 border-t-brand animate-spin" />
+        <p className="text-sm text-ink-3">
           {isFa ? 'در حال بارگذاری...' : 'Loading...'}
         </p>
       </div>
@@ -58,45 +62,46 @@ function MainSite() {
   const [lang, setLang] = useState<Language>('fa');
   const [targetLang, setTargetLang] = useState<Language>('fa');
   const [isSwitchingLang, setIsSwitchingLang] = useState(false);
-  const [transitionOrigin, setTransitionOrigin] = useState<TransitionOrigin>({
-    x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 640,
-    y: 44,
-  });
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const { activeView, isAdminLoggedIn, setActiveView } = useSiteContent();
 
   const swapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const endTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (swapTimerRef.current) clearTimeout(swapTimerRef.current);
-      if (endTimerRef.current) clearTimeout(endTimerRef.current);
     };
   }, []);
 
-  const toggleLanguage = (origin?: TransitionOrigin) => {
+  // Warm the CV sheet chunk once the page is idle so "View CV" opens instantly.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      loadResumeModal().catch(() => {
+        // Ignore: it will be fetched again on demand.
+      });
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  // `origin` is accepted for API compatibility with Navbar; no longer used.
+  const toggleLanguage = (_origin?: TransitionOrigin) => {
     if (isSwitchingLang) return;
     const nextLang: Language = lang === 'fa' ? 'en' : 'fa';
-
-    if (origin) {
-      setTransitionOrigin(origin);
-    } else if (typeof window !== 'undefined') {
-      setTransitionOrigin({ x: window.innerWidth * 0.5, y: 44 });
-    }
 
     setTargetLang(nextLang);
     setIsSwitchingLang(true);
 
-    // Swap RTL <-> LTR at the peak of the liquid wave curtain
+    // Fade content out, swap language + direction while invisible, fade back in.
     swapTimerRef.current = setTimeout(() => {
       setLang(nextLang);
-    }, 260);
-
-    // Dissolve the curtain smoothly so the new language settles into focus
-    endTimerRef.current = setTimeout(() => {
       setIsSwitchingLang(false);
-    }, 640);
+    }, LANG_FADE_OUT_MS);
+  };
+
+  const langFade = { opacity: isSwitchingLang ? 0 : 1 };
+  const langFadeTransition = {
+    duration: isSwitchingLang ? LANG_FADE_OUT_MS / 1000 : DURATION.base,
+    ease: EASE,
   };
 
   const returnToPublicSite = () => {
@@ -124,23 +129,22 @@ function MainSite() {
   return (
     <div
       dir={lang === 'fa' ? 'rtl' : 'ltr'}
-      className="min-h-screen flex flex-col bg-[#E8F0F8] text-[#243B5D] selection:bg-[#D5E3F0] selection:text-[#1B3252] relative overflow-x-clip"
+      className="min-h-screen flex flex-col bg-canvas text-ink-2 relative overflow-x-clip"
     >
       {/* Dynamic SEO & Structured Data Manager */}
       <SeoManager lang={lang} />
 
-      {/* Ambient Slow-Morphing Liquid Porcelain Canvas */}
-      <LiquidBackground lang={lang} />
-
-      {/* Click-Origin Liquid Wave Language Transition */}
-      <LanguageTransitionOverlay
-        isSwitching={isSwitchingLang}
-        targetLang={targetLang}
-        origin={transitionOrigin}
-      />
 
       {/* Scroll Progress Bar at very top */}
       <ProgressBar lang={lang} />
+
+      {/* Keyboard skip link */}
+      <a
+        href="#about"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[70] btn btn-primary"
+      >
+        {lang === 'fa' ? 'پرش به محتوای اصلی' : 'Skip to main content'}
+      </a>
 
       {/* Floating Soft Liquid-Porcelain Navigation Bar */}
       <Navbar
@@ -155,29 +159,11 @@ function MainSite() {
         }}
       />
 
-      {/* Main Structural Flow with Fluid Directional Settling on Language Switch */}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.main
-          key={lang}
-          initial={{
-            opacity: 0.25,
-            x: lang === 'fa' ? 26 : -26,
-            scale: 0.988,
-            filter: 'blur(4px)',
-          }}
-          animate={{
-            opacity: 1,
-            x: 0,
-            scale: 1,
-            filter: 'blur(0px)',
-          }}
-          exit={{
-            opacity: 0.25,
-            x: lang === 'fa' ? -26 : 26,
-            scale: 0.988,
-            filter: 'blur(4px)',
-          }}
-          transition={{ duration: 0.48, ease: SMOOTH_EASE }}
+      {/* Main content: cross-fades in place on language switch (never remounts) */}
+      <motion.main
+          initial={false}
+          animate={langFade}
+          transition={langFadeTransition}
           className="flex-1 relative z-10"
         >
           {/* Floating Hero Panel with Liquid Portrait Aura & Statistic Cards */}
@@ -189,35 +175,48 @@ function MainSite() {
           {/* Leadership Philosophy */}
           <PhilosophySection lang={lang} />
 
-          {/* Professional Journey */}
-          <ExperienceTimeline lang={lang} />
+          {/* Information architecture: who she is → how she leads → track record
+              (career, achievements, credentials) → what others say → media → contact. */}
 
-          {/* Achievements */}
+          {/* Professional Journey */}
+          <ExperienceTimeline
+            lang={lang}
+            onOpenResumeModal={() => setIsResumeModalOpen(true)}
+          />
+
+          {/* Achievements & peer-reviewed publication */}
           <AchievementsSection lang={lang} />
 
-          {/* Gallery & Activities */}
-          <GallerySection lang={lang} />
-
-          {/* Video Keynotes, Documentaries & Psychometrics Media */}
-          <VideosSection lang={lang} />
+          {/* Degrees, professional training, languages */}
+          <EducationSection
+            lang={lang}
+            onOpenResumeModal={() => setIsResumeModalOpen(true)}
+          />
 
           {/* Testimonials */}
           <TestimonialsSection lang={lang} />
 
-          {/* Contact Panel */}
+          {/* Talks, events & milestones */}
+          <VideosSection lang={lang} />
+
+          {/* Gallery & community work */}
+          <GallerySection lang={lang} />
+
+          {/* Contact */}
           <ContactSection lang={lang} />
         </motion.main>
-      </AnimatePresence>
 
       {/* Soft Neumorphic Footer */}
-      <Footer
-        lang={lang}
-        onOpenResumeModal={() => setIsResumeModalOpen(true)}
-        onOpenAdmin={() => {
-          window.location.hash = '#admin';
-          setActiveView('admin');
-        }}
-      />
+      <motion.div initial={false} animate={langFade} transition={langFadeTransition}>
+        <Footer
+          lang={lang}
+          onOpenResumeModal={() => setIsResumeModalOpen(true)}
+          onOpenAdmin={() => {
+            window.location.hash = '#admin';
+            setActiveView('admin');
+          }}
+        />
+      </motion.div>
 
       {/* Official Resume Sheet Modal (loaded on demand) */}
       {isResumeModalOpen && (

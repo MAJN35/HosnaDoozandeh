@@ -1,88 +1,40 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import legacy from '@vitejs/plugin-legacy';
 import path from 'path';
-import { defineConfig, Plugin } from 'vite';
+import { defineConfig } from 'vite';
 
 /**
- * Inlines the compiled entry JS and CSS directly into dist/index.html during production builds
- * while keeping fonts (.woff2/.woff) and images as normal static files under ./assets/.
+ * Production build notes (douzandeh.ir via ArvanCloud -> GitHub Pages):
  *
- * Why: Eliminates multi-chunk ESM waterfalls, CORS/crossorigin failures, and ArvanCloud/CDN
- * stale-HTML vs hashed-asset 404 mismatches on GitHub Pages so the app boots atomically
- * in a single HTML request even on slow or proxied mobile networks.
+ * - Normal multi-file build: a small index.html plus content-hashed JS/CSS under /assets/.
+ *   The previous "inline everything into a ~740 KB index.html" approach made every visit
+ *   re-download the whole app (HTML is not cacheable long-term) and put the app script at
+ *   the very end of a huge document, which stalled on slow/filtered connections.
+ * - @vitejs/plugin-legacy emits a <script nomodule> SystemJS/core-js build so that old,
+ *   never-updated Android System WebViews (common in Iran where Google Play is unavailable,
+ *   and used by Telegram/Eitaa/Rubika/Instagram in-app browsers) and old iOS Safari can still
+ *   run the site. Modern browsers lacking dynamic import / import.meta also fall back to it.
+ * - The modern bundle targets Chrome 64+/Safari 12+ syntax; the few runtime APIs it needs that
+ *   older-but-ESM-capable engines lack are shimmed by the ES5 boot guard in index.html.
+ * - base is '/' so the GitHub Pages 404.html SPA fallback resolves assets on deep links.
  */
-function inlineAppAssetsPlugin(): Plugin {
-  return {
-    name: 'inline-app-assets',
-    apply: 'build',
-    enforce: 'post',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html, ctx) {
-        const bundle = ctx.bundle;
-        if (!bundle) return html;
-
-        let out = html;
-
-        // 1. Inline compiled CSS assets and rebase relative font/asset URLs from ./ to ./assets/
-        for (const [fileName, asset] of Object.entries(bundle)) {
-          if (asset.type === 'asset' && fileName.endsWith('.css')) {
-            const rawCss =
-              typeof asset.source === 'string'
-                ? asset.source
-                : Buffer.from(asset.source).toString('utf8');
-
-            const rebasedCss = rawCss
-              .replace(/url\(\s*(['"]?)\.\/(?!assets\/)/g, 'url($1./assets/')
-              .replace(/<\/style/gi, '<\\/style');
-
-            const escapedName = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const linkRe = new RegExp(
-              `<link\\b[^>]*href=["'](?:\\.?\\/)?${escapedName}["'][^>]*\\/?>`,
-              'i'
-            );
-
-            if (linkRe.test(out)) {
-              out = out.replace(linkRe, () => `<style>${rebasedCss}</style>`);
-              delete bundle[fileName];
-            }
-          }
-        }
-
-        // 2. Remove any modulepreload links for inlined chunks
-        out = out.replace(/<link\b[^>]*rel=["']modulepreload["'][^>]*\/?>\s*/gi, '');
-
-        // 3. Inline entry JS chunk cleanly at the end of <body> so DOM (#root) is guaranteed ready
-        for (const [fileName, chunk] of Object.entries(bundle)) {
-          if (chunk.type === 'chunk' && chunk.isEntry) {
-            const safeJs = chunk.code.replace(/<\/script/gi, '<\\/script');
-            const escapedName = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const scriptRe = new RegExp(
-              `<script\\b[^>]*src=["'](?:\\.?\\/)?${escapedName}["'][^>]*>\\s*<\\/script>`,
-              'i'
-            );
-
-            if (scriptRe.test(out)) {
-              out = out.replace(scriptRe, '');
-              out = out.replace(
-                /<\/body>/i,
-                () => `    <script>${safeJs}</script>\n  </body>`
-              );
-              delete bundle[fileName];
-            }
-          }
-        }
-
-        return out;
-      },
-    },
-  };
-}
-
 export default defineConfig(({ command }) => {
   return {
-    base: './',
-    plugins: [react(), tailwindcss(), inlineAppAssetsPlugin()],
+    base: '/',
+    plugins: [
+      react(),
+      tailwindcss(),
+      legacy({
+        targets: ['chrome >= 49', 'android >= 5', 'safari >= 10', 'ios >= 10', 'firefox >= 52', 'edge >= 15'],
+        modernTargets: ['chrome >= 64', 'edge >= 79', 'safari >= 12', 'ios >= 12', 'firefox >= 67'],
+        // No separate modern polyfill chunk (saves a request + ~10 KB gz on the critical path):
+        // the only runtime APIs the modern bundle needs on Chrome 64-70 / Safari 12.0
+        // (queueMicrotask, AbortController, globalThis) are shimmed inline in index.html.
+        modernPolyfills: false,
+        renderLegacyChunks: true,
+      }),
+    ],
     define:
       command === 'build'
         ? {
@@ -95,14 +47,21 @@ export default defineConfig(({ command }) => {
       },
     },
     build: {
-      target: ['es2018', 'safari13', 'chrome70', 'firefox68'],
-      cssTarget: ['safari13', 'chrome70'],
-      cssCodeSplit: false,
+      cssTarget: ['safari12', 'chrome64'],
+      cssCodeSplit: true,
       assetsInlineLimit: 4096,
+      // Avoid an extra render-blocking <link rel="modulepreload"> polyfill script
+      modulePreload: { polyfill: false },
       rollupOptions: {
         output: {
-          format: 'iife',
-          inlineDynamicImports: true,
+          // Keep big, rarely-changing vendor code in its own long-cacheable chunk
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react-vendor';
+              if (/[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion-vendor';
+            }
+            return undefined;
+          },
         },
       },
     },

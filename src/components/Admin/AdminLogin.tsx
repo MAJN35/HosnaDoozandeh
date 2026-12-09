@@ -198,7 +198,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ lang, onBackToSite }) =>
               whileTap={{ scale: lockoutSec > 0 || isSubmitting ? 1 : 0.98 }}
               type="submit"
               disabled={lockoutSec > 0 || isSubmitting}
-              className={`w-full py-3.5 rounded-full text-sm font-normal text-white shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              className={`w-full py-3.5 rounded-full text-sm font-normal text-white shadow-md flex items-center justify-center gap-2 cursor-pointer transition-[background-color,box-shadow] ${
                 lockoutSec > 0 || isSubmitting
                   ? 'bg-[#71839A]/50 cursor-not-allowed'
                   : 'bg-gradient-to-r from-[#3D5A80] to-[#2E486B] hover:opacity-95'

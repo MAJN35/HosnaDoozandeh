@@ -4,14 +4,166 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
+    <!--
+      ES5 boot guard (runs before any app code, in every browser):
+      1. Tiny polyfills for APIs React 19 / motion call unconditionally but that old Android
+         WebViews & iOS < 12.1 lack (queueMicrotask, AbortController, globalThis).
+      2. Watchdog: if the app has not committed its first render within 9s, show a retry UI
+         (the app can still finish loading afterwards and will replace the boot shell).
+      3. If an app script/stylesheet fails to load (stale cached HTML pointing to old hashed
+         files, flaky proxy, truncated response), reload once automatically with a
+         cache-busting query so the CDN/browser fetches a fresh index.html.
+    -->
+    <script>
+      (function () {
+        var w = window;
+        try {
+          if (typeof w.globalThis === 'undefined') { w.globalThis = w; }
+          if (typeof w.queueMicrotask !== 'function') {
+            w.queueMicrotask = function (cb) {
+              if (typeof Promise !== 'undefined') {
+                Promise.resolve().then(cb)['catch'](function (e) { setTimeout(function () { throw e; }, 0); });
+              } else {
+                setTimeout(cb, 0);
+              }
+            };
+          }
+          if (typeof w.AbortController === 'undefined') {
+            var AbortSignalShim = function () { this.aborted = false; this.reason = undefined; this.onabort = null; this._l = []; };
+            AbortSignalShim.prototype.addEventListener = function (t, fn) { if (t === 'abort' && fn) this._l.push(fn); };
+            AbortSignalShim.prototype.removeEventListener = function (t, fn) { var i = this._l.indexOf(fn); if (i > -1) this._l.splice(i, 1); };
+            AbortSignalShim.prototype.dispatchEvent = function () { return true; };
+            AbortSignalShim.prototype.throwIfAborted = function () { if (this.aborted) throw this.reason; };
+            var AbortControllerShim = function () { this.signal = new AbortSignalShim(); };
+            AbortControllerShim.prototype.abort = function (reason) {
+              var s = this.signal;
+              if (s.aborted) return;
+              s.aborted = true;
+              s.reason = reason;
+              var ev = { type: 'abort', target: s };
+              if (typeof s.onabort === 'function') { try { s.onabort(ev); } catch (e) {} }
+              var ls = s._l.slice();
+              for (var i = 0; i < ls.length; i++) { try { ls[i].call(s, ev); } catch (e) {} }
+            };
+            w.AbortController = AbortControllerShim;
+            w.__ABORT_SHIM__ = true;
+            // Honour addEventListener(type, fn, { signal }) for shimmed signals (motion uses it).
+            var etp = w.EventTarget && w.EventTarget.prototype;
+            if (etp && etp.addEventListener) {
+              var origAdd = etp.addEventListener;
+              etp.addEventListener = function (type, fn, opts) {
+                if (opts && typeof opts === 'object' && opts.signal instanceof AbortSignalShim) {
+                  var sig = opts.signal;
+                  if (sig.aborted) return;
+                  var copy = {};
+                  for (var k in opts) { if (k !== 'signal') copy[k] = opts[k]; }
+                  var self = this;
+                  sig.addEventListener('abort', function () { self.removeEventListener(type, fn, copy); });
+                  return origAdd.call(this, type, fn, copy);
+                }
+                return origAdd.apply(this, arguments);
+              };
+            }
+          }
+        } catch (e) {}
+
+        w.__APP_MOUNTED__ = false;
+        var RETRY_PARAM = '_r';
+        var alreadyRetried = /[?&]_r=/.test(w.location.search);
+
+        function freshUrl() {
+          var l = w.location;
+          var search = l.search.replace(/([?&])_r=[^&]*&?/, '$1').replace(/[?&]$/, '');
+          return l.pathname + search + (search ? '&' : '?') + RETRY_PARAM + '=' + new Date().getTime() + l.hash;
+        }
+        w.__BOOT_RELOAD__ = function () {
+          try { w.location.replace(freshUrl()); } catch (e) { w.location.reload(); }
+        };
+        w.__BOOT_RESET__ = function () {
+          try {
+            localStorage.removeItem('douzandeh_portfolio_content_v2');
+            localStorage.removeItem('douzandeh_portfolio_content_v3');
+            sessionStorage.removeItem('douzandeh_portfolio_admin_auth');
+          } catch (e) {}
+          w.__BOOT_RELOAD__();
+        };
+
+        function isActuallyMounted() {
+          return !!w.__APP_MOUNTED__ || !document.getElementById('boot-shell');
+        }
+        function showBootRecovery(msg, detail) {
+          if (isActuallyMounted()) return;
+          var statusEl = document.getElementById('boot-status');
+          var actionsEl = document.getElementById('boot-actions');
+          if (!statusEl) {
+            // Body not parsed yet: try again shortly
+            setTimeout(function () { showBootRecovery(msg, detail); }, 300);
+            return;
+          }
+          statusEl.textContent = msg || 'بارگذاری صفحه بیش از حد معمول طول کشید. لطفاً اتصال اینترنت را بررسی کرده و مجدداً تلاش نمایید.';
+          if (detail) {
+            var pre = document.getElementById('boot-error-detail');
+            if (!pre) {
+              pre = document.createElement('div');
+              pre.id = 'boot-error-detail';
+              pre.style.cssText = 'margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(36,59,93,0.06);color:#526987;font-size:11px;direction:ltr;text-align:left;word-break:break-word;font-family:monospace;';
+              statusEl.parentNode.insertBefore(pre, actionsEl);
+            }
+            pre.textContent = String(detail).slice(0, 220);
+          }
+          if (actionsEl) actionsEl.style.display = 'flex';
+        }
+        w.__REPORT_BOOT_ERROR__ = function (err) {
+          showBootRecovery(
+            'در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً دکمه پاک‌سازی حافظه مرورگر را لمس کنید.',
+            err && (err.message || err)
+          );
+        };
+
+        w.addEventListener('error', function (ev) {
+          if (isActuallyMounted()) return;
+          var t = ev && ev.target;
+          var isResource = t && t !== w && (t.tagName === 'SCRIPT' || t.tagName === 'LINK');
+          if (isResource) {
+            var url = t.src || t.href || '';
+            var sameOrigin = url.indexOf(w.location.protocol + '//' + w.location.host) === 0 || url.charAt(0) === '/';
+            var isAppAsset = sameOrigin && (t.tagName === 'SCRIPT' || /stylesheet|modulepreload/.test(t.rel || ''));
+            if (isAppAsset && !alreadyRetried) {
+              alreadyRetried = true;
+              w.__BOOT_RELOAD__();
+              return;
+            }
+            if (isAppAsset) {
+              showBootRecovery('فایل‌های وب‌سایت به‌طور کامل دریافت نشد. لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.', url);
+            }
+            return;
+          }
+          showBootRecovery(
+            'در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً صفحه را مجدداً بارگذاری کنید.',
+            (ev && ev.message) || ''
+          );
+        }, true);
+        w.addEventListener('unhandledrejection', function (ev) {
+          if (isActuallyMounted()) return;
+          var reason = ev && ev.reason;
+          showBootRecovery('در اجرای اسکریپت وب‌سایت خطایی رخ داد. لطفاً دوباره تلاش کنید.', reason && (reason.message || reason));
+        });
+        setTimeout(function () {
+          if (!isActuallyMounted()) {
+            showBootRecovery('اتصال اینترنت کند است یا مرورگر در بارگذاری اسکریپت با مشکل مواجه شد. لطفاً کمی صبر کنید یا دوباره تلاش کنید.');
+          }
+        }, 9000);
+      })();
+    </script>
+
     <!-- Primary Page Title & Persian Search Identity -->
     <title>حسنا دوزنده | مدیر دبیرستان دخترانه هما و روانشناس (سنجش و اندازه‌گیری) | Hosna Doozandeh</title>
 
     <!-- Favicon & Tab Icons (relative paths compatible with root and subpath hosting) -->
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="alternate icon" href="./favicon.svg" />
-    <link rel="apple-touch-icon" href="./favicon.svg" />
-    <link rel="mask-icon" href="./favicon.svg" color="#3D5A80" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="mask-icon" href="/favicon.svg" color="#3D5A80" />
     <meta name="theme-color" content="#E8F0F8" />
 
     <!-- Canonical & Hreflang Links for Persian & Bilingual Indexing -->
@@ -296,7 +448,7 @@
   </head>
   <body class="bg-[#E8F0F8] text-[#243B5D] antialiased selection:bg-[#D3E2F2] selection:text-[#1B3252]">
     <div id="root">
-      <!-- Instant first-paint boot shell (replaced immediately when React mounts) -->
+      <!-- Instant first-paint boot shell (replaced when React commits its first render) -->
       <div id="boot-shell" dir="rtl" role="status" aria-live="polite">
         <div class="boot-card">
           <div class="boot-spinner" aria-hidden="true"></div>
@@ -305,14 +457,14 @@
           <div id="boot-actions" style="display: none; margin-top: 18px; gap: 10px; flex-direction: column;">
             <button
               type="button"
-              onclick="window.location.reload()"
+              onclick="window.__BOOT_RELOAD__ ? window.__BOOT_RELOAD__() : window.location.reload()"
               style="padding: 10px 18px; border-radius: 999px; border: none; background: #2A4367; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer;"
             >
               تلاش مجدد (بارگذاری صفحه)
             </button>
             <button
               type="button"
-              onclick="try{localStorage.removeItem('douzandeh_portfolio_content_v2');localStorage.removeItem('douzandeh_portfolio_content_v3');sessionStorage.removeItem('douzandeh_portfolio_admin_auth');}catch(e){}window.location.reload();"
+              onclick="window.__BOOT_RESET__ ? window.__BOOT_RESET__() : window.location.reload()"
               style="padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(61,90,128,0.25); background: #EDF4FA; color: #243B5D; font-family: inherit; font-size: 12px; cursor: pointer;"
             >
               پاک‌سازی حافظه مرورگر و بارگذاری مجدد
@@ -321,73 +473,6 @@
         </div>
       </div>
     </div>
-
-    <!-- ES5-compatible boot watchdog: prevents silent white screens and surfaces real errors -->
-    <script>
-      (function () {
-        window.__APP_MOUNTED__ = false;
-        function isActuallyMounted() {
-          if (window.__APP_MOUNTED__) return true;
-          var rootEl = document.getElementById('root');
-          var bootShell = document.getElementById('boot-shell');
-          return Boolean(rootEl && rootEl.children.length > 0 && !bootShell);
-        }
-        function showBootRecovery(msg, detail) {
-          if (isActuallyMounted()) return;
-          var statusEl = document.getElementById('boot-status');
-          var actionsEl = document.getElementById('boot-actions');
-          var spinner = document.querySelector('.boot-spinner');
-          if (spinner) spinner.style.display = 'none';
-          if (statusEl) {
-            statusEl.textContent = msg || 'بارگذاری صفحه بیش از حد معمول طول کشید. لطفاً اتصال اینترنت را بررسی کرده و مجدداً تلاش نمایید.';
-            if (detail) {
-              var pre = document.getElementById('boot-error-detail');
-              if (!pre) {
-                pre = document.createElement('div');
-                pre.id = 'boot-error-detail';
-                pre.style.cssText = 'margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(36,59,93,0.06);color:#526987;font-size:11px;direction:ltr;text-align:left;word-break:break-word;font-family:monospace;';
-                statusEl.parentNode.insertBefore(pre, actionsEl);
-              }
-              pre.textContent = String(detail).slice(0, 220);
-            }
-          }
-          if (actionsEl) {
-            actionsEl.style.display = 'flex';
-          }
-        }
-        window.__REPORT_BOOT_ERROR__ = function (err) {
-          var detail = err && (err.message || err);
-          showBootRecovery(
-            'در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً دکمه پاک‌سازی حافظه مرورگر را لمس کنید.',
-            detail
-          );
-        };
-        window.addEventListener('error', function (ev) {
-          if (!isActuallyMounted()) {
-            var detail = (ev && ev.message) || (ev && ev.target && ev.target.src) || '';
-            showBootRecovery(
-              'در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً صفحه را مجدداً بارگذاری کنید.',
-              detail
-            );
-          }
-        }, true);
-        window.addEventListener('unhandledrejection', function (ev) {
-          if (!isActuallyMounted()) {
-            var reason = ev && ev.reason;
-            var detail = reason && (reason.message || reason);
-            showBootRecovery(
-              'در اجرای اسکریپت وب‌سایت خطایی رخ داد. لطفاً دوباره تلاش کنید.',
-              detail
-            );
-          }
-        });
-        window.setTimeout(function () {
-          if (!isActuallyMounted()) {
-            showBootRecovery('اتصال اینترنت کند است یا مرورگر در بارگذاری اسکریپت با مشکل مواجه شد. لطفاً دوباره تلاش کنید.');
-          }
-        }, 20000);
-      })();
-    </script>
 
     <noscript>
       <main dir="rtl" lang="fa" style="max-width: 720px; margin: 24px auto; padding: 24px; background: #EDF4FA; border-radius: 20px;">

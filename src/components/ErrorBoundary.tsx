@@ -30,7 +30,17 @@ export class ErrorBoundary extends React.Component<Props, State> {
     safeStorageRemove('local', 'douzandeh_portfolio_content_v3');
     safeStorageRemove('local', 'douzandeh_portfolio_admin_auth');
     safeStorageRemove('session', 'douzandeh_portfolio_admin_auth');
-    window.location.reload();
+    this.handleReload();
+  };
+
+  // Reload with a cache-busting query (via the index.html boot guard) so a stale cached
+  // HTML/asset pair from the CDN cannot keep reproducing the same failure.
+  private handleReload = () => {
+    if (typeof window.__BOOT_RELOAD__ === 'function') {
+      window.__BOOT_RELOAD__();
+    } else {
+      window.location.reload();
+    }
   };
 
   public render() {
@@ -58,7 +68,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={this.handleReload}
                 className="flex-1 py-2.5 px-4 rounded-xl text-xs font-normal text-[#243B5D] bg-[#EDF4FA] shadow-[4px_5px_14px_rgba(175,195,222,0.45),-4px_-4px_12px_rgba(255,255,255,0.95)] border border-white/80 hover:translate-y-[-1px] transition-transform cursor-pointer"
               >
                 بارگذاری مجدد (Reload)

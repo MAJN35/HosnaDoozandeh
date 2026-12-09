@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { copyToClipboard } from '../utils/browserSafe';
-import { LiquidCard, LIQUID_SPRING, Reveal, SMOOTH_EASE } from './MotionPrimitives';
+import { DURATION, EASE, HOVER_LIFT, LIQUID_SPRING, Reveal, TAP_PRESS, TWEEN } from './MotionPrimitives';
 import { Mail, MapPin, Globe, Send, CheckCircle2, Copy, Check, ExternalLink } from 'lucide-react';
 
 interface ContactSectionProps {
@@ -16,12 +16,17 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
   const contact = content?.contact;
   const recipientEmail = contact?.email || 'doozandehhosna@gmail.com';
 
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  });
+  type Topic = 'admissions' | 'academic' | 'media' | 'other';
+  const TOPICS: { id: Topic; fa: string; en: string }[] = [
+    { id: 'admissions', fa: 'ثبت‌نام و امور دانش‌آموزان', en: 'Admissions & students' },
+    { id: 'academic', fa: 'همکاری علمی و پژوهشی', en: 'Academic collaboration' },
+    { id: 'media', fa: 'رسانه و مصاحبه', en: 'Media & interviews' },
+    { id: 'other', fa: 'سایر موارد', en: 'Other' },
+  ];
+
+  const [formData, setFormData] = useState({ name: '', subject: '', message: '' });
+  const [topic, setTopic] = useState<Topic>('admissions');
+  const [errors, setErrors] = useState<{ name?: string; message?: string }>({});
 
   const [preparedMailto, setPreparedMailto] = useState<string | null>(null);
   const [preparedSummary, setPreparedSummary] = useState<string>('');
@@ -45,20 +50,41 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
     }
   };
 
+  const validate = () => {
+    const next: { name?: string; message?: string } = {};
+    if (!formData.name.trim()) {
+      next.name = isFa ? 'لطفاً نام خود را وارد کنید.' : 'Please enter your name.';
+    }
+    if (formData.message.trim().length < 10) {
+      next.message = isFa
+        ? 'لطفاً متن پیام را بنویسید (دست‌کم ۱۰ نویسه).'
+        : 'Please write your message (at least 10 characters).';
+    }
+    return next;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const found = validate();
+    setErrors(found);
+    if (found.name || found.message) {
+      const firstId = found.name ? 'contact-name' : 'contact-message';
+      document.getElementById(firstId)?.focus();
+      return;
+    }
+
+    const topicLabel = TOPICS.find((x) => x.id === topic)!;
     const cleanName = formData.name.trim();
-    const cleanEmail = formData.email.trim();
-    const cleanSubject = formData.subject.trim() || (isFa ? 'پیام از وب‌سایت رسمی حسنا دوزنده' : 'Inquiry from Official Website');
+    const cleanSubject =
+      formData.subject.trim() ||
+      (isFa ? `${topicLabel.fa} | پیام از وب‌سایت` : `${topicLabel.en} | Website enquiry`);
     const cleanMessage = formData.message.trim();
 
-    if (!cleanName || !cleanEmail || !cleanMessage) return;
-
     const fullBody = isFa
-      ? `نام و نام خانوادگی: ${cleanName}\nایمیل فرستنده: ${cleanEmail}\n\nمتن پیام:\n${cleanMessage}`
-      : `Name: ${cleanName}\nReply Email: ${cleanEmail}\n\nMessage:\n${cleanMessage}`;
+      ? `${cleanMessage}\n\n—\n${cleanName}\nموضوع: ${topicLabel.fa}`
+      : `${cleanMessage}\n\n—\n${cleanName}\nTopic: ${topicLabel.en}`;
 
-    const mailtoHref = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(cleanSubject)}&body=${encodeURIComponent(fullBody)}`;
+    const mailtoHref = `mailto:${recipientEmail}?subject=${encodeURIComponent(cleanSubject)}&body=${encodeURIComponent(fullBody)}`;
 
     setPreparedMailto(mailtoHref);
     setPreparedSummary(`${cleanSubject}\n\n${fullBody}`);
@@ -66,99 +92,96 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
     try {
       window.location.href = mailtoHref;
     } catch {
-      // User can also click the direct button below
+      // The user can also use the buttons on the confirmation screen.
     }
   };
+
+  const fieldProps = (key: 'name' | 'message') => ({
+    'aria-invalid': errors[key] ? (true as const) : undefined,
+    'aria-describedby': errors[key] ? `contact-${key}-error` : undefined,
+  });
 
   return (
     <section
       id="contact"
-      className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
+      aria-labelledby="contact-title"
+      className="section section-band"
     >
-      {/* Large Floating Liquid Porcelain Contact Panel */}
-      <Reveal y={28} scale={0.99}>
-        <div className="neu-panel p-6 sm:p-10 lg:p-14 relative overflow-hidden">
-          <div
-            className="pointer-events-none absolute -top-24 rtl:-right-20 ltr:-left-20 w-72 h-72 liquid-blob-slow opacity-60 blur-2xl"
-            style={{
-              background:
-                'radial-gradient(circle at 45% 45%, rgba(255,255,255,0.9), rgba(190,213,240,0.42) 55%, transparent 78%)',
-            }}
-            aria-hidden="true"
-          />
-          <div className="relative z-10">
-          {/* Header Content */}
-          <div className="max-w-2xl mx-auto text-center mb-10 sm:mb-14 space-y-3">
-            <p className="text-xs font-medium text-[#526987]">
-              {contact?.badge?.[lang] || (isFa ? 'ارتباط مستقیم' : 'Direct Communication')}
+      <div className="page-container">
+      <Reveal>
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-14 gap-y-10">
+          {/* Header */}
+          <div className="order-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 flex flex-col gap-3">
+            <p className="t-eyebrow">
+              {contact?.badge?.[lang] || (isFa ? 'تماس' : 'Contact')}
             </p>
 
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-medium text-[#1B3252] tracking-tight text-balance">
-              {contact?.heading?.[lang] || (isFa ? 'در ارتباط باشیم' : 'Let’s Connect')}
+            <h2 id="contact-title" className="t-h2">
+              {contact?.heading?.[lang] || (isFa ? 'در ارتباط باشیم' : 'Get in Touch')}
             </h2>
 
-            <p className="text-sm sm:text-base font-normal text-[#5C718A] leading-relaxed">
+            <p className="t-lede">
               {contact?.subheading?.[lang] ||
                 (isFa
                   ? 'برای گفت‌وگو درباره آموزش، مدیریت مدرسه و آینده نسل جدید، خوشحال می‌شوم در ارتباط باشیم.'
                   : 'For conversations regarding education, school leadership, and nurturing the next generation, I would be glad to connect.')}
             </p>
-          </div>
+                    </div>
 
-          {/* Contact Grid: Form + Info Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-            {/* Recessed Neumorphic Form Controls */}
-            <div className="lg:col-span-7">
+          {/* Form */}
+          <div className="order-3 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2">
+            <div className="surface-panel p-5 sm:p-8">
               <AnimatePresence mode="wait">
                 {preparedMailto ? (
                   <motion.div
                     key="contact-confirmation"
-                    initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: -12 }}
-                    transition={{ duration: 0.32, ease: SMOOTH_EASE }}
-                    className="neu-card p-7 sm:p-9 text-center flex flex-col items-center justify-center space-y-4"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: DURATION.base, ease: EASE }}
+                    role="status"
+                    className="py-6 sm:py-10 text-center flex flex-col items-center justify-center space-y-4"
                   >
                     <motion.div
-                      initial={{ scale: 0.6, rotate: -20 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                      className="w-14 h-14 rounded-full neu-button flex items-center justify-center text-emerald-700"
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={TWEEN}
+                      className="w-14 h-14 rounded-full bg-emerald-50 ring-1 ring-emerald-200 flex items-center justify-center text-emerald-700"
                     >
                       <CheckCircle2 className="w-7 h-7" />
                     </motion.div>
-                    <h3 className="text-xl font-medium text-[#1B3252]">
-                      {isFa ? 'پیام شما برای ارسال ایمیل آماده شد' : 'Your Email Is Ready to Send'}
+                    <h3 className="t-h3 sm:text-xl">
+                      {isFa ? 'پیام شما در برنامه ایمیل آماده ارسال است' : 'Your message is ready in your email app'}
                     </h3>
-                    <p className="text-xs sm:text-sm font-normal text-[#5C718A] max-w-md leading-relaxed">
+                    <p className="t-body max-w-md">
                       {isFa
-                        ? `در صورتی که برنامه ایمیل دستگاه شما به‌صورت خودکار باز نشد، روی دکمه زیر بزنید یا متن پیام را کپی کرده و به نشانی ${recipientEmail} ارسال فرمایید.`
-                        : `If your mail app did not open automatically, click below or copy your message to send to ${recipientEmail}.`}
+                        ? `پیام هنوز ارسال نشده است؛ لطفاً آن را از برنامه ایمیل خود بفرستید. اگر برنامه ایمیل باز نشد، متن پیام را کپی کنید و به نشانی ${recipientEmail} بفرستید.`
+                        : `It has not been sent yet — please send it from your email app. If no app opened, copy the message and send it to ${recipientEmail}.`}
                     </p>
 
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                       <motion.a
-                        whileHover={{ scale: 1.03, y: -1 }}
-                        whileTap={{ scale: 0.97 }}
+                        whileHover={HOVER_LIFT}
+                        whileTap={TAP_PRESS}
                         href={preparedMailto}
-                        className="neu-button-primary min-h-[44px] px-6 py-2.5 rounded-full text-xs sm:text-sm font-normal inline-flex items-center gap-2"
+                        className="btn btn-primary"
                       >
                         <ExternalLink className="w-4 h-4" />
-                        <span>{isFa ? 'باز کردن برنامه ایمیل' : 'Open Mail App'}</span>
+                        <span>{isFa ? 'باز کردن دوباره برنامه ایمیل' : 'Open email app again'}</span>
                       </motion.a>
 
                       <motion.button
                         type="button"
-                        whileHover={{ scale: 1.03, y: -1 }}
-                        whileTap={{ scale: 0.97 }}
+                        whileHover={HOVER_LIFT}
+                        whileTap={TAP_PRESS}
                         onClick={handleCopyPreparedMessage}
-                        className="neu-button min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-[#243B5D] inline-flex items-center gap-2 cursor-pointer"
+                        className="btn btn-secondary"
                       >
                         {copiedMessage ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                         <span>
                           {copiedMessage
-                            ? isFa ? 'متن پیام کپی شد' : 'Message Copied'
-                            : isFa ? 'کپی متن پیام' : 'Copy Message'}
+                            ? isFa ? 'متن پیام کپی شد' : 'Message copied'
+                            : isFa ? 'کپی متن پیام' : 'Copy message'}
                         </span>
                       </motion.button>
                     </div>
@@ -167,125 +190,163 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                       type="button"
                       onClick={() => {
                         setPreparedMailto(null);
-                        setFormData({ name: '', email: '', subject: '', message: '' });
+                        setFormData({ name: '', subject: '', message: '' });
                       }}
-                      className="text-xs font-medium text-[#526987] hover:text-[#1B3252] underline pt-2 cursor-pointer"
+                      className="btn btn-ghost text-sm"
                     >
-                      {isFa ? 'نوشتن پیام جدید' : 'Compose Another Message'}
+                      {isFa ? 'ویرایش یا نوشتن پیام دیگر' : 'Edit or write another message'}
                     </button>
                   </motion.div>
                 ) : (
                   <motion.form
                     key="contact-form"
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.28, ease: SMOOTH_EASE }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: DURATION.base, ease: EASE }}
                     onSubmit={handleSubmit}
+                    noValidate
+                    aria-labelledby="contact-form-title"
                     className="space-y-5"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div className="space-y-1.5">
-                        <label htmlFor="contact-name" className="text-xs font-medium text-[#526987] block">
-                          {isFa ? 'نام و نام خانوادگی' : 'Full Name'}
-                        </label>
-                        <input
-                          id="contact-name"
-                          type="text"
-                          required
-                          value={formData.name}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          placeholder={isFa ? 'مثال: زهرا مرادی' : 'e.g. Zahra Moradi'}
-                          className="w-full px-4 py-3 rounded-2xl neu-recessed text-sm font-normal placeholder:text-[#71839A]/55 transition-shadow duration-200"
-                        />
-                      </div>
+                    <div>
+                      <h3 id="contact-form-title" className="t-h3">
+                        {isFa ? 'نوشتن پیام' : 'Write a message'}
+                      </h3>
+                      <p className="t-meta mt-1">
+                        {isFa
+                          ? 'با زدن «ادامه در برنامه ایمیل»، پیام شما در برنامه ایمیل دستگاهتان آماده می‌شود تا خودتان آن را ارسال کنید. این فرم اطلاعاتی را ذخیره نمی‌کند.'
+                          : 'Pressing “Continue in email app” opens your own email app with the message filled in, ready for you to send. This form does not store any data.'}
+                      </p>
+                    </div>
 
-                      <div className="space-y-1.5">
-                        <label htmlFor="contact-email" className="text-xs font-medium text-[#526987] block">
-                          {isFa ? 'پست الکترونیکی' : 'Email Address'}
-                        </label>
-                        <input
-                          id="contact-email"
-                          type="email"
-                          required
-                          dir="ltr"
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="your.name@example.com"
-                          className="w-full px-4 py-3 rounded-2xl neu-recessed text-sm font-normal placeholder:text-[#71839A]/55 transition-shadow duration-200"
-                        />
+                    <fieldset>
+                      <legend className="text-sm font-semibold text-ink-2 mb-2">
+                        {isFa ? 'موضوع پیام' : 'What is this about?'}
+                      </legend>
+                      <div className="flex flex-wrap gap-2">
+                        {TOPICS.map((tp) => {
+                          const selected = topic === tp.id;
+                          return (
+                            <label
+                              key={tp.id}
+                              className={`cursor-pointer select-none rounded-full border px-3.5 min-h-10 inline-flex items-center text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40 ${
+                                selected
+                                  ? 'bg-brand text-white border-brand'
+                                  : 'bg-surface text-ink-2 border-line hover:border-line-strong'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name="contact-topic"
+                                value={tp.id}
+                                checked={selected}
+                                onChange={() => setTopic(tp.id)}
+                                className="sr-only"
+                              />
+                              {isFa ? tp.fa : tp.en}
+                            </label>
+                          );
+                        })}
                       </div>
+                    </fieldset>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="contact-name" className="text-sm font-semibold text-ink-2 block">
+                        {isFa ? 'نام و نام خانوادگی' : 'Full name'}
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        autoComplete="name"
+                        required
+                        {...fieldProps('name')}
+                        value={formData.name}
+                        onChange={(e) => {
+                          setFormData({ ...formData, name: e.target.value });
+                          if (errors.name) setErrors({ ...errors, name: undefined });
+                        }}
+                        className="w-full px-4 py-3 rounded-xl field text-base sm:text-[0.9375rem] min-h-12 transition-shadow duration-200"
+                      />
+                      {errors.name && (
+                        <p id="contact-name-error" className="field-error">{errors.name}</p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="contact-subject" className="text-xs font-medium text-[#526987] block">
-                        {isFa ? 'موضوع گفت‌وگو' : 'Subject of Conversation'}
+                      <label htmlFor="contact-subject" className="text-sm font-semibold text-ink-2 block">
+                        {isFa ? 'عنوان' : 'Subject'}{' '}
+                        <span className="font-normal text-ink-4">{isFa ? '(اختیاری)' : '(optional)'}</span>
                       </label>
                       <input
                         id="contact-subject"
                         type="text"
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        placeholder={
-                          isFa
-                            ? 'راهبری مدرسه، سنجش و هدایت تحصیلی، جلسات اولیا...'
-                            : 'School Governance, Psychometrics & Guidance...'
-                        }
-                        className="w-full px-4 py-3 rounded-2xl neu-recessed text-sm font-normal placeholder:text-[#71839A]/55 transition-shadow duration-200"
+                        className="w-full px-4 py-3 rounded-xl field text-base sm:text-[0.9375rem] min-h-12 transition-shadow duration-200"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="contact-message" className="text-xs font-medium text-[#526987] block">
-                        {isFa ? 'متن پیام' : 'Your Message'}
+                      <label htmlFor="contact-message" className="text-sm font-semibold text-ink-2 block">
+                        {isFa ? 'متن پیام' : 'Message'}
                       </label>
                       <textarea
                         id="contact-message"
                         required
-                        rows={4}
+                        rows={5}
+                        {...fieldProps('message')}
                         value={formData.message}
-                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, message: e.target.value });
+                          if (errors.message) setErrors({ ...errors, message: undefined });
+                        }}
                         placeholder={
                           isFa
-                            ? 'دیدگاه، پرسش یا پیشنهاد همکاری خود را بنویسید...'
-                            : 'Write your perspective, inquiry, or collaboration proposal...'
+                            ? 'پرسش یا درخواست خود را بنویسید؛ در صورت نیاز، شماره تماس خود را نیز ذکر کنید.'
+                            : 'Write your question or request; add a phone number if you would like a call back.'
                         }
-                        className="w-full px-4 py-3 rounded-2xl neu-recessed text-sm font-normal placeholder:text-[#71839A]/55 resize-none transition-shadow duration-200"
+                        className="w-full px-4 py-3 rounded-xl field text-base sm:text-[0.9375rem] min-h-12 resize-y transition-shadow duration-200"
                       />
+                      {errors.message && (
+                        <p id="contact-message-error" className="field-error">{errors.message}</p>
+                      )}
                     </div>
 
-                    <div className="pt-2">
+                    <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-3">
                       <motion.button
                         type="submit"
-                        whileHover={{ scale: 1.03, y: -2 }}
-                        whileTap={{ scale: 0.97 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-                        className="neu-button-primary min-h-[44px] px-8 py-3 rounded-full text-sm font-normal inline-flex items-center gap-2 cursor-pointer"
+                        whileHover={HOVER_LIFT}
+                        whileTap={TAP_PRESS}
+                        transition={TWEEN}
+                        className="btn btn-primary w-full sm:w-auto px-7"
                       >
-                        <Send className="w-4 h-4 opacity-90" />
-                        <span>{isFa ? 'ارسال پیام از طریق ایمیل' : 'Send via Email'}</span>
+                        <Send className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
+                        <span>{isFa ? 'ادامه در برنامه ایمیل' : 'Continue in email app'}</span>
                       </motion.button>
                     </div>
                   </motion.form>
                 )}
               </AnimatePresence>
             </div>
+          </div>
 
-            {/* Contact Direct Cards */}
-            <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
+          {/* Direct contact details */}
+          <div className="order-2 lg:col-span-5 lg:col-start-1 lg:row-start-2 flex flex-col gap-4">
+            <div className="card divide-y divide-line overflow-hidden">
               {/* Email Card */}
-              <LiquidCard as="div" hoverY={-4} className="neu-card p-6 flex items-start justify-between gap-3 group">
-                <div className="flex items-start gap-4 min-w-0">
-                  <div className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0">
-                    <Mail className="w-5 h-5 stroke-[1.5]" />
+              <div className="p-5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="icon-tile max-[399px]:hidden">
+                    <Mail className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-normal text-[#5C718A]">
-                      {isFa ? 'پست الکترونیکی رسمی' : 'Official Email'}
+                    <div className="t-meta">
+                      {isFa ? 'ایمیل' : 'Email'}
                     </div>
                     <a
                       href={`mailto:${recipientEmail}`}
-                      className="text-sm font-medium text-[#1B3252] hover:underline font-mono mt-0.5 block break-all"
+                      className="text-sm sm:text-[0.9375rem] font-semibold text-ink hover:text-brand-600 hover:underline underline-offset-4 block py-3 -my-2.5 break-all text-start"
                       dir="ltr"
                     >
                       {recipientEmail}
@@ -295,68 +356,68 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
 
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.9 }}
+                  whileHover={HOVER_LIFT}
+                  whileTap={TAP_PRESS}
                   transition={LIQUID_SPRING}
                   onClick={handleCopyEmail}
-                  className="neu-button liquid-droplet min-w-[40px] min-h-[40px] text-[#5C718A] hover:text-[#1B3252] flex items-center justify-center cursor-pointer shrink-0"
-                  title={isFa ? 'کپی آدرس ایمیل' : 'Copy Email'}
-                  aria-label={isFa ? 'کپی آدرس ایمیل' : 'Copy Email'}
+                  className="btn-icon btn-secondary"
+                  title={copiedEmail ? (isFa ? 'کپی شد' : 'Copied') : isFa ? 'کپی نشانی ایمیل' : 'Copy email address'}
+                  aria-label={copiedEmail ? (isFa ? 'کپی شد' : 'Copied') : isFa ? 'کپی نشانی ایمیل' : 'Copy email address'}
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
                       key={copiedEmail ? 'check' : 'copy'}
-                      initial={{ scale: 0.6, opacity: 0 }}
+                      initial={{ scale: 0.8, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.6, opacity: 0 }}
-                      transition={{ duration: 0.16 }}
+                      exit={{ scale: 0.8, opacity: 0 }}
+                      transition={TWEEN}
                       className="inline-flex"
                     >
                       {copiedEmail ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                     </motion.span>
                   </AnimatePresence>
                 </motion.button>
-              </LiquidCard>
+              </div>
 
               {/* Official Website Card */}
-              <LiquidCard as="div" hoverY={-4} className="neu-card p-6 flex items-center gap-4 group">
-                <div className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0">
-                  <Globe className="w-5 h-5 stroke-[1.5]" />
+              <div className="p-5 flex items-center gap-4">
+                <div className="icon-tile">
+                  <Globe className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-normal text-[#5C718A]">
-                    {isFa ? 'وب‌سایت اختصاصی' : 'Official Domain'}
+                  <div className="t-meta">
+                    {isFa ? 'وب‌سایت' : 'Website'}
                   </div>
                   <a
                     href={contact?.websiteUrl || `https://${contact?.website || 'douzandeh.ir'}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-medium text-[#1B3252] hover:underline font-mono mt-0.5 block break-all"
+                    className="text-[0.9375rem] font-semibold text-ink hover:text-brand-600 hover:underline underline-offset-4 block py-3 -my-2.5 break-all"
                     dir="ltr"
                   >
                     {contact?.website || 'douzandeh.ir'}
                   </a>
                 </div>
-              </LiquidCard>
+              </div>
 
               {/* District Location Card */}
-              <LiquidCard as="div" hoverY={-4} className="neu-card p-6 flex items-center gap-4 group">
-                <div className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0">
-                  <MapPin className="w-5 h-5 stroke-[1.5]" />
+              <div className="p-5 flex items-center gap-4">
+                <div className="icon-tile">
+                  <MapPin className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="text-xs font-normal text-[#5C718A]">
-                    {isFa ? 'محل استقرار و فعالیت' : 'Office Location'}
+                  <div className="t-meta">
+                    {isFa ? 'محل فعالیت' : 'Location'}
                   </div>
-                  <div className="text-sm font-medium text-[#1B3252] mt-0.5">
+                  <div className="text-[0.9375rem] font-semibold text-ink mt-0.5">
                     {contact?.location?.[lang] ||
                       (isFa ? 'تهران، منطقه ۵ • مجتمع مدارس هما' : 'Tehran, District 5 • Homa Schools Complex')}
                   </div>
                 </div>
-              </LiquidCard>
+              </div>
 
               {/* Office Note */}
-              <div className="neu-panel-soft p-5 text-xs font-normal text-[#5C718A] leading-relaxed">
+              <div className="p-5 bg-surface-muted t-meta">
                 {contact?.officeHoursNote?.[lang] ||
                   contact?.officeHoursNote?.fa ||
                   (isFa
@@ -365,9 +426,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
               </div>
             </div>
           </div>
-          </div>
         </div>
       </Reveal>
+      </div>
     </section>
   );
 };

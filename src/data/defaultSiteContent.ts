@@ -30,7 +30,7 @@ export const defaultSiteContent: SiteContent = {
       "fa": "مجتمع مدارس هما",
       "en": "Homa Schools"
     },
-    "photoUrl": "./profile.jpg",
+    "photoUrl": "/profile.jpg",
     "stats": [
       {
         "id": "stat-experience",
@@ -149,8 +149,8 @@ export const defaultSiteContent: SiteContent = {
     {
       "id": "director-girls-high-school",
       "role": {
-        "fa": "مدیر دوره دوم",
-        "en": "Director of Senior Secondary School (Period 2)"
+        "fa": "مدیر دبیرستان دخترانه هما (دوره دوم)",
+        "en": "Principal, Homa Girls’ Senior High School"
       },
       "organization": {
         "fa": "دبیرستان دخترانه هما",
@@ -184,7 +184,7 @@ export const defaultSiteContent: SiteContent = {
     {
       "id": "founder-girls-schools",
       "role": {
-        "fa": "موسس مدارس دخترانه",
+        "fa": "مؤسس و نماینده حقوقی مدارس دخترانه هما",
         "en": "Founder & Legal Representative, Homa Girls’ Schools"
       },
       "organization": {
@@ -198,7 +198,7 @@ export const defaultSiteContent: SiteContent = {
       "isCurrent": true,
       "type": "founding",
       "description": {
-        "fa": "موسس مدارس دخترانه هما در مقاطع دبستان و دوره اول و دوم دبیرستان، و نماینده حقوقی موسسه در مراجع آموزش و پرورش.",
+        "fa": "مؤسس مدارس دخترانه هما در مقاطع دبستان و دوره اول و دوم متوسطه، و نماینده حقوقی مؤسسه در مراجع آموزش و پرورش.",
         "en": "Founder of Homa Girls’ Schools across Elementary, Junior High, and Senior High tiers, and statutory Legal Representative of the institute."
       },
       "duties": {
@@ -219,12 +219,12 @@ export const defaultSiteContent: SiteContent = {
     {
       "id": "board-member-deputy-ceo",
       "role": {
-        "fa": "عضو هیئت مدیره موظف ",
+        "fa": "عضو موظف هیئت مدیره و قائم‌مقام مدیرعامل",
         "en": "Full-Time Executive Board Member & Deputy CEO"
       },
       "organization": {
-        "fa": "مؤسسه آموزش فرهنگی هما",
-        "en": "Homa Educational & Cultural Institute"
+        "fa": "مؤسسه فرهنگی آموزشی هما",
+        "en": "Homa Cultural & Educational Institute"
       },
       "period": {
         "fa": "۱۴۰۰ تاکنون",
@@ -254,7 +254,7 @@ export const defaultSiteContent: SiteContent = {
     {
       "id": "principal-boys-elementary",
       "role": {
-        "fa": "مدیر دبستان پسرانه هما و قائم مقام مدیر عامل",
+        "fa": "مدیر دبستان پسرانه هما",
         "en": "Principal, Homa Boys’ Elementary School"
       },
       "organization": {
@@ -468,16 +468,16 @@ export const defaultSiteContent: SiteContent = {
     {
       "id": "video-exam-anxiety",
       "title": {
-        "fa": "🏆 افتخار جهانی دبستان پسرانه هما",
-        "en": "Global WRO Championship Achievement – Homa Boys' Elementary School"
+        "fa": "مقام نخست مسابقات جهانی رباتیک WRO | دبستان پسرانه هما",
+        "en": "First Place at the World Robot Olympiad (WRO) | Homa Boys' Elementary School"
       },
       "category": {
-        "fa": "افتخارآفرینی بین‌المللی",
-        "en": "Global Achievement"
+        "fa": "افتخار بین‌المللی",
+        "en": "International Award"
       },
       "description": {
-        "fa": "✨🥇 کسب مقام نخست مسابقات جهانی WRO توسط دانش‌آموز پرافتخار هما، سروش آقایی\n\n🌟 افتخار هما، آینده‌ساز ایران 🇮🇷",
-        "en": "✨🥇 First Place Winner at the World Robot Olympiad (WRO) by Homa's proud student, Soroush Aghaei."
+        "fa": "کسب مقام نخست مسابقات جهانی رباتیک WRO توسط سروش آقایی، دانش‌آموز دبستان پسرانه هما.",
+        "en": "Soroush Aghaei, a student at Homa Boys' Elementary School, won first place at the World Robot Olympiad (WRO)."
       },
       "videoUrl": "https://aparat.com/v/abf1203",
       "duration": "",
@@ -510,8 +510,8 @@ export const defaultSiteContent: SiteContent = {
         "en": "Teachers' Day Commemoration | Homa Girls' Senior High School"
       },
       "category": {
-        "fa": "مستند و رویداد آموزشی",
-        "en": "Educational Documentary"
+        "fa": "رویداد مدرسه",
+        "en": "School Event"
       },
       "description": {
         "fa": "روایتی از پاسداشت مقام معلم و قدردانی از تلاش‌های ارزشمند همکاران فرهیخته دبیرستان دخترانه دوره دوم هما در روز معلم ۱۴۰۵.",
@@ -535,8 +535,8 @@ export const defaultSiteContent: SiteContent = {
         "en": "Eng. M. Rezaei"
       },
       "role": {
-        "fa": "اولیا دبیرستان",
-        "en": "Member, Parent-Teacher Association"
+        "fa": "ولی دانش‌آموز",
+        "en": "Parent"
       },
       "institution": {
         "fa": "دبیرستان دخترانه هما",
@@ -554,8 +554,8 @@ export const defaultSiteContent: SiteContent = {
         "en": "Dr. S. Taheri"
       },
       "role": {
-        "fa": "دبیر ",
-        "en": "Senior Faculty & Department Chair"
+        "fa": "دبیر",
+        "en": "Teacher"
       },
       "institution": {
         "fa": "مجتمع مدارس هما",
@@ -584,16 +584,16 @@ export const defaultSiteContent: SiteContent = {
   ],
   "contact": {
     "badge": {
-      "fa": "ارتباط مستقیم",
-      "en": "Direct Communication"
+      "fa": "تماس",
+      "en": "Contact"
     },
     "heading": {
       "fa": "در ارتباط باشیم",
-      "en": "Let’s Connect"
+      "en": "Get in Touch"
     },
     "subheading": {
-      "fa": "برای گفت‌وگو درباره آموزش، مدیریت مدرسه و آینده نسل جدید، خوشحال می‌شوم در ارتباط باشیم.",
-      "en": "For conversations regarding education, school leadership, and nurturing the next generation, I would be glad to connect."
+      "fa": "اولیای گرامی، همکاران فرهنگی، پژوهشگران و اصحاب رسانه می‌توانند برای ثبت‌نام، همکاری علمی یا گفت‌وگو درباره آموزش و مدیریت مدرسه با من در ارتباط باشند.",
+      "en": "Parents, fellow educators, researchers and journalists are welcome to get in touch about admissions, academic collaboration, or school leadership."
     },
     "email": "doozandehhosna@gmail.com",
     "website": "douzandeh.ir",
@@ -603,8 +603,8 @@ export const defaultSiteContent: SiteContent = {
       "en": "Tehran, District 5 • Homa Schools Complex"
     },
     "officeHoursNote": {
-      "fa": "پاسخگویی به مکاتبات آموزشی و درخواست‌های هماهنگی جلسات در روزهای کاری صورت می‌پذیرد.",
-      "en": "Educational correspondence and meeting appointments are addressed during working days."
+      "fa": "به پیام‌ها و درخواست‌های هماهنگی جلسه در روزهای کاری پاسخ داده می‌شود.",
+      "en": "Messages and meeting requests are answered on working days."
     }
   }
 };

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Language, GalleryItemContent } from '../types';
+import React, { useRef, useState } from 'react';
+import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { parseVideoUrl } from '../utils/videoHelper';
-import { LiquidCard, LIQUID_SPRING, Reveal, SMOOTH_EASE } from './MotionPrimitives';
-import { Play, X, Film } from 'lucide-react';
+import { LiquidCard, Reveal } from './MotionPrimitives';
+import { MediaDialog, MediaPoster, VideoPlayerFrame } from './MediaDialog';
+import { ChevronLeft, ChevronRight, Expand, Film } from 'lucide-react';
 
 interface GallerySectionProps {
   lang: Language;
@@ -15,243 +15,177 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
   const isFa = lang === 'fa';
   const gallery = Array.isArray(content?.gallery) ? content.gallery : [];
 
-  const [activeVideoItem, setActiveVideoItem] = useState<GalleryItemContent | null>(null);
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveVideoItem(null);
-    };
-    if (activeVideoItem) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [activeVideoItem]);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  // Keep the last item rendered while the dialog animates out.
+  const lastIndexRef = useRef(0);
+  if (openIndex !== null) lastIndexRef.current = openIndex;
 
   if (gallery.length === 0) {
     return null;
   }
 
-  const parsedActiveVideo = activeVideoItem?.videoUrl ? parseVideoUrl(activeVideoItem.videoUrl) : null;
+  const t = (v?: { fa: string; en: string }) => v?.[lang] || v?.fa || '';
+  const fmt = (n: number) => (isFa ? n.toLocaleString('fa-IR') : String(n));
+  const count = gallery.length;
+  const isSingle = count === 1;
+
+  const activeIndex = Math.min(lastIndexRef.current, count - 1);
+  const active = gallery[activeIndex];
+  const activeParsed = active?.videoUrl ? parseVideoUrl(active.videoUrl) : null;
+
+  const step = (dir: 1 | -1) =>
+    setOpenIndex((i) => (i === null ? i : (i + dir + count) % count));
+
+  // Arrow keys follow reading direction: in RTL, ArrowLeft moves forward.
+  const handleArrows = (e: KeyboardEvent) => {
+    if (count < 2) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      step(isFa ? -1 : 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      step(isFa ? 1 : -1);
+    }
+  };
+
+  const PrevIcon = isFa ? ChevronRight : ChevronLeft;
+  const NextIcon = isFa ? ChevronLeft : ChevronRight;
 
   return (
-    <section
-      id="gallery"
-      className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
-    >
-      {/* Header */}
-      <Reveal y={22} className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
-        <p className="text-xs font-medium text-[#526987]">
-          {isFa ? 'نگارخانه و زیست‌بوم آموزشی' : 'Educational Environment'}
-        </p>
-        <h2 className="text-3xl sm:text-4xl font-medium text-[#1B3252] tracking-tight text-balance">
-          {isFa ? 'فعالیت‌ها و فضاهای یادگیری' : 'Activities & Learning Spaces'}
-        </h2>
-        <p className="text-sm sm:text-base font-normal text-[#5C718A] leading-relaxed">
-          {isFa
-            ? 'تصاویری از محیط پویا، تعاملی و پرورشی دبیرستان دخترانه هما و برنامه‌های تخصصی'
-            : 'Moments capturing vibrant mentorship, instructional spaces, and community advocacy'}
-        </p>
-      </Reveal>
+    <section id="gallery" aria-labelledby="gallery-title" className="section">
+      <div className="page-container">
+        <Reveal className="section-header">
+          <p className="t-eyebrow">{isFa ? 'گزارش تصویری' : 'Gallery'}</p>
+          <h2 id="gallery-title" className="t-h2">
+            {isFa ? 'فعالیت‌ها و مسئولیت اجتماعی' : 'Activities & Community Work'}
+          </h2>
+          <p className="t-lede">
+            {isFa
+              ? 'تصاویر و گزارش‌هایی از برنامه‌های آموزشی، پرورشی و اجتماعی مدارس هما.'
+              : 'Photos and short reports from Homa schools’ educational, extracurricular and community programmes.'}
+          </p>
+        </Reveal>
 
-      {/* Editorial Gallery Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8">
-        {gallery.map((item, idx) => {
-          const itemKey = item.id || String(idx);
-          const hasVideo = Boolean(item.videoUrl);
-          const parsedItemVideo = hasVideo ? parseVideoUrl(item.videoUrl) : null;
-          const displayImageUrl = !failedImages[itemKey]
-            ? item.imageUrl || parsedItemVideo?.autoThumbnailUrl || ''
-            : '';
-          const title = item.title?.[lang] || item.title?.fa || '';
-          const category = item.category?.[lang] || item.category?.fa || '';
-          const description = item.description?.[lang] || item.description?.fa || '';
-          const spanClass =
-            gallery.length === 1
-              ? 'lg:col-span-12 max-w-4xl mx-auto w-full'
-              : item.span || 'lg:col-span-6';
+        <div
+          className={
+            isSingle
+              ? 'grid grid-cols-1'
+              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6'
+          }
+        >
+          {gallery.map((item, idx) => {
+            const hasVideo = Boolean(item.videoUrl);
+            const parsed = hasVideo ? parseVideoUrl(item.videoUrl) : null;
+            const title = t(item.title);
+            const category = t(item.category);
+            const description = t(item.description);
+            const open = () => setOpenIndex(idx);
 
-          return (
-            <Reveal key={itemKey} delay={idx * 0.09} y={26} scale={0.98} className={spanClass}>
-              <LiquidCard
-                interactive={hasVideo}
-                role={hasVideo ? 'button' : undefined}
-                tabIndex={hasVideo ? 0 : undefined}
-                onClick={() => {
-                  if (hasVideo) setActiveVideoItem(item);
-                }}
-                onKeyDown={(e) => {
-                  if (hasVideo && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setActiveVideoItem(item);
-                  }
-                }}
-                className={`neu-card p-3 sm:p-4 group flex flex-col justify-between overflow-hidden h-full ${
-                  hasVideo ? 'cursor-pointer' : ''
-                }`}
-              >
-                {/* Image / Video Cover Container */}
-                <div
-                  className={`w-full ${
-                    item.aspect || 'aspect-video'
-                  } rounded-[20px] overflow-hidden relative shadow-inner bg-gradient-to-br from-[#1B3252] via-[#243B5D] to-[#3D5A80] flex items-center justify-center`}
+            return (
+              <Reveal key={item.id || idx} delay={idx * 0.08}>
+                <LiquidCard
+                  interactive
+                  role="button"
+                  tabIndex={0}
+                  onClick={open}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      open();
+                    }
+                  }}
+                  className={`card card-interactive group overflow-hidden h-full cursor-pointer ${
+                    isSingle ? 'grid grid-cols-1 md:grid-cols-2 items-stretch' : 'flex flex-col'
+                  }`}
                 >
-                  {displayImageUrl ? (
-                    <img
-                      src={displayImageUrl}
-                      alt={`${title} - حسنا دوزنده`}
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedImages((prev) => ({
-                          ...prev,
-                          [itemKey]: true,
-                        }))
-                      }
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/85 select-none">
-                      <Film className="w-10 h-10 mb-2 opacity-50" />
-                      <span className="text-sm font-normal line-clamp-2 max-w-md">{title}</span>
-                    </div>
-                  )}
+                  <MediaPoster
+                    imageUrl={item.imageUrl || parsed?.autoThumbnailUrl}
+                    alt={title}
+                    label={category}
+                    isVideo={hasVideo}
+                    className={isSingle ? 'aspect-video md:aspect-auto md:h-full md:min-h-64' : item.aspect || 'aspect-video'}
+                  />
 
-                  {/* Play Indicator if item has video */}
-                  {hasVideo && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[#1B3252]/20 group-hover:bg-[#1B3252]/38 transition-colors duration-300">
-                      <motion.div
-                        whileHover={{ scale: 1.14 }}
-                        transition={LIQUID_SPRING}
-                        className="w-15 h-15 liquid-blob-medium neu-dial flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300"
-                      >
-                        <div className="w-9 h-9 liquid-droplet neu-button-primary flex items-center justify-center text-white">
-                          <Play className="w-4 h-4 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
-                        </div>
-                      </motion.div>
-                    </div>
-                  )}
+                  <div className={`p-5 sm:p-6 space-y-1.5 ${isSingle ? 'md:p-8 flex flex-col justify-center' : ''}`}>
+                    {category && <div className="text-xs font-semibold text-accent-ink">{category}</div>}
+                    <h3 className="t-h3 sm:text-xl">{title}</h3>
+                    <p className="t-body">{description}</p>
+                    <span className="inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-brand group-hover:underline underline-offset-4">
+                      {hasVideo ? (
+                        <Film className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Expand className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      {hasVideo ? (isFa ? 'تماشای ویدیو' : 'Watch video') : isFa ? 'نمایش بزرگ‌تر' : 'View larger'}
+                    </span>
+                  </div>
+                </LiquidCard>
+              </Reveal>
+            );
+          })}
+        </div>
 
-                  {/* Scrim at bottom for legibility when video badge present */}
-                  {hasVideo && (
-                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/25 to-transparent pointer-events-none" />
-                  )}
-
-                  {hasVideo && (
-                    <div className="absolute bottom-3 rtl:right-4 ltr:left-4 text-xs font-medium text-white flex items-center gap-1.5">
-                      <Film className="w-3.5 h-3.5" />
-                      <span>{isFa ? 'پخش ویدیو' : 'Watch Video'}</span>
-                    </div>
-                  )}
+        <MediaDialog
+          open={openIndex !== null}
+          onClose={() => setOpenIndex(null)}
+          lang={lang}
+          title={t(active?.title)}
+          subtitle={
+            count > 1
+              ? `${t(active?.category)}${t(active?.category) ? ' · ' : ''}${fmt(activeIndex + 1)} ${isFa ? 'از' : 'of'} ${fmt(count)}`
+              : t(active?.category)
+          }
+          onKeyDown={handleArrows}
+          footer={
+            <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="t-body max-w-2xl">{t(active?.description)}</p>
+              {count > 1 && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => step(-1)}
+                    className="btn btn-secondary"
+                    aria-label={isFa ? 'مورد قبلی' : 'Previous item'}
+                  >
+                    <PrevIcon className="w-4 h-4" aria-hidden="true" />
+                    <span>{isFa ? 'قبلی' : 'Previous'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => step(1)}
+                    className="btn btn-secondary"
+                    aria-label={isFa ? 'مورد بعدی' : 'Next item'}
+                  >
+                    <span>{isFa ? 'بعدی' : 'Next'}</span>
+                    <NextIcon className="w-4 h-4" aria-hidden="true" />
+                  </button>
                 </div>
-
-                {/* Editorial Caption Area */}
-                <div className="p-4 sm:p-5 space-y-1.5">
-                  {category && (
-                    <div className="text-xs font-medium text-[#526987]">{category}</div>
-                  )}
-                  <h3 className="text-lg sm:text-xl font-medium text-[#1B3252] tracking-tight group-hover:text-[#3D5A80] transition-colors">
-                    {title}
-                  </h3>
-                  <p className="text-xs sm:text-sm font-normal text-[#5C718A] leading-relaxed">
-                    {description}
-                  </p>
-                </div>
-              </LiquidCard>
-            </Reveal>
-          );
-        })}
+              )}
+            </div>
+          }
+        >
+          {active &&
+            (activeParsed ? (
+              <VideoPlayerFrame
+                key={activeIndex}
+                type={activeParsed.type}
+                embedUrl={activeParsed.embedUrl}
+                isPlaceholder={activeParsed.isPlaceholder}
+                title={t(active.title)}
+                poster={active.imageUrl}
+                lang={lang}
+              />
+            ) : (
+              <MediaPoster
+                key={activeIndex}
+                imageUrl={active.imageUrl}
+                alt={t(active.title)}
+                label={t(active.category)}
+                className="aspect-video rounded-xl [&>img]:object-contain bg-black"
+              />
+            ))}
+        </MediaDialog>
       </div>
-
-      {/* Video Modal */}
-      <AnimatePresence>
-        {activeVideoItem && parsedActiveVideo && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.22 }}
-              onClick={() => setActiveVideoItem(null)}
-              className="absolute inset-0 bg-[#1B3252]/65 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              transition={{ duration: 0.28, ease: SMOOTH_EASE }}
-              className="relative w-full max-w-4xl neu-panel p-4 sm:p-6 z-10 max-h-[92vh] flex flex-col overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/60 mb-4">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full neu-dial flex items-center justify-center text-[#3D5A80] shrink-0">
-                    <Film className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-base sm:text-lg font-medium text-[#1B3252] truncate">
-                      {activeVideoItem.title?.[lang] || activeVideoItem.title?.fa}
-                    </h3>
-                    <p className="text-xs text-[#5C718A] font-normal">
-                      {activeVideoItem.category?.[lang] || activeVideoItem.category?.fa}
-                    </p>
-                  </div>
-                </div>
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.08, rotate: 90 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-                  onClick={() => setActiveVideoItem(null)}
-                  className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#5C718A] hover:text-[#1B3252] flex items-center justify-center cursor-pointer shrink-0"
-                  aria-label={isFa ? 'بستن' : 'Close'}
-                >
-                  <X className="w-4 h-4" />
-                </motion.button>
-              </div>
-
-              <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black relative shadow-inner neu-recessed flex items-center justify-center">
-                {parsedActiveVideo.type === 'aparat' ||
-                parsedActiveVideo.type === 'youtube' ||
-                parsedActiveVideo.type === 'vimeo' ? (
-                  <iframe
-                    src={parsedActiveVideo.embedUrl}
-                    title={activeVideoItem.title?.[lang] || activeVideoItem.title?.fa}
-                    className="w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  />
-                ) : parsedActiveVideo.type === 'direct' && !parsedActiveVideo.isPlaceholder ? (
-                  <video
-                    controls
-                    autoPlay
-                    playsInline
-                    className="w-full h-full object-contain"
-                    poster={activeVideoItem.imageUrl || undefined}
-                    src={parsedActiveVideo.embedUrl}
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white bg-gradient-to-br from-[#1B3252] to-[#3D5A80]">
-                    <Play className="w-10 h-10 mb-2 opacity-80" />
-                    <h4 className="text-base font-medium">
-                      {activeVideoItem.title?.[lang] || activeVideoItem.title?.fa}
-                    </h4>
-                    <p className="text-xs text-[#D6E4F0] font-normal mt-1 max-w-md">
-                      {isFa
-                        ? 'پیش‌نمایش ویدیو آماده است. می‌توانید لینک ویدیو را در پنل مدیریت ویرایش کنید.'
-                        : 'Video placeholder ready.'}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </section>
   );
 };

@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useDialogA11y } from './MediaDialog';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { copyToClipboard } from '../utils/browserSafe';
 import {
   personalInfo,
   skillsList,
-  experiences,
+  experiences as cvExperiences,
   educationList,
   certifications,
   academicPublication,
@@ -48,24 +50,33 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({
     }
   }, [isOpen, defaultLang]);
 
-  // Close on Escape and prevent background scroll while open
+  // Esc closes, focus is trapped and returned, background scroll is locked.
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(isOpen, onClose, panelRef);
+
+  // While open, print only the CV sheet (see "UX designer additions" in index.css).
   useEffect(() => {
     if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, onClose]);
+    document.body.classList.add('cv-print-open');
+    return () => document.body.classList.remove('cv-print-open');
+  }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  // Career history follows the admin-editable site content, falling back to the CV data.
+  const experiences =
+    Array.isArray(content?.experiences) && content.experiences.length > 0
+      ? content.experiences.map((e) => ({
+          ...e,
+          duties: {
+            fa: Array.isArray(e.duties?.fa) ? e.duties.fa : [],
+            en: Array.isArray(e.duties?.en) ? e.duties.en : [],
+          },
+        }))
+      : cvExperiences;
 
   const isFa = modalLang === 'fa';
-  const livePhotoUrl = content?.hero?.photoUrl || personalInfo.contact.photoUrl || './profile.jpg';
+  const livePhotoUrl = content?.hero?.photoUrl || personalInfo.contact.photoUrl || '/profile.jpg';
   const liveEmail = content?.contact?.email || personalInfo.contact.email;
   const liveWebsite = content?.contact?.website || personalInfo.contact.website;
 
@@ -131,15 +142,16 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
 `;
   };
 
-  const handleDownloadMarkdown = () => {
-    const mdContent = generateMarkdownResume();
-    const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8;' });
+  const handleDownloadText = () => {
+    const textContent = generateMarkdownResume();
+    // BOM so Windows editors detect UTF-8 (Persian text).
+    const blob = new Blob(['\uFEFF' + textContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute(
       'download',
-      `CV_Hosna_Doozandeh_${modalLang.toUpperCase()}.md`
+      `CV_Hosna_Doozandeh_${modalLang.toUpperCase()}.txt`
     );
     document.body.appendChild(link);
     link.click();
@@ -155,32 +167,41 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto print:p-0 print:bg-white print:static"
+      className="cv-print-root fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-ink/70 overflow-y-auto print:p-0 print:bg-white print:static"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={isFa ? 'پیش‌نمایش سند رسمی رزومه' : 'Official CV Document Preview'}
+      aria-label={isFa ? 'رزومه حسنا دوزنده' : 'CV — Hosna Doozandeh'}
     >
       {/* Modal Dialog Card */}
       <div
-        className="relative w-full max-w-5xl my-auto bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] print:max-h-none print:shadow-none print:border-none print:rounded-none"
+        className="relative w-full max-w-5xl my-auto bg-white rounded-3xl shadow-raised border border-line overflow-hidden flex flex-col max-h-[92vh] print:max-h-none print:shadow-none print:border-none print:rounded-none"
+        ref={panelRef}
+        tabIndex={-1}
         dir={isFa ? 'rtl' : 'ltr'}
+        lang={modalLang}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Toolbar (No-Print) */}
-        <div className="no-print px-4 sm:px-7 py-3 bg-[#EDF4FA] border-b border-white/60 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="no-print px-4 sm:px-7 py-3 bg-surface-muted border-b border-line flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-xs font-medium text-[#526987]">
-              {isFa ? 'پیش‌نمایش سند رسمی رزومه' : 'Official CV Document Preview'}
+            <span className="text-sm font-semibold text-ink-2">
+              {isFa ? 'رزومه' : 'Curriculum Vitae'}
             </span>
-            <div className="flex items-center rounded-full bg-[#E5EEF7] p-1 text-xs">
+            <div
+              className="flex items-center rounded-full bg-surface-sunken border border-line p-1 text-xs"
+              role="group"
+              aria-label={isFa ? 'زبان رزومه' : 'CV language'}
+            >
               <button
                 type="button"
                 onClick={() => setModalLang('fa')}
-                className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
-                  isFa ? 'neu-button text-[#243B5D] font-medium' : 'text-[#5C718A] font-normal'
+                aria-pressed={isFa}
+                lang="fa"
+                className={`min-h-9 px-3.5 rounded-full transition-colors cursor-pointer ${
+                  isFa ? 'bg-surface text-ink font-semibold shadow-card ring-1 ring-line' : 'text-ink-3 font-medium hover:text-ink'
                 }`}
               >
                 فارسی
@@ -188,8 +209,10 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setModalLang('en')}
-                className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
-                  !isFa ? 'neu-button text-[#243B5D] font-medium' : 'text-[#5C718A] font-normal'
+                aria-pressed={!isFa}
+                lang="en"
+                className={`min-h-9 px-3.5 rounded-full transition-colors cursor-pointer ${
+                  !isFa ? 'bg-surface text-ink font-semibold shadow-card ring-1 ring-line' : 'text-ink-3 font-medium hover:text-ink'
                 }`}
               >
                 English
@@ -202,8 +225,9 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
             <button
               type="button"
               onClick={handleCopyText}
-              className="neu-button min-h-[38px] px-3 py-1.5 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer"
-              title={isFa ? 'کپی متن کامل رزومه' : 'Copy Plain Text'}
+              className="btn btn-secondary px-3.5 text-[0.8125rem]"
+              title={isFa ? 'کپی متن کامل رزومه' : 'Copy CV as text'}
+              aria-label={isFa ? 'کپی متن کامل رزومه' : 'Copy CV as text'}
               id="modal-copy-cv-btn"
             >
               {copiedText ? (
@@ -213,38 +237,39 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-[#526987]" />
-                  <span className="hidden sm:inline">{isFa ? 'کپی متن' : 'Copy'}</span>
+                  <Copy className="w-4 h-4 text-brand" aria-hidden="true" />
+                  <span className="hidden md:inline">{isFa ? 'کپی متن' : 'Copy text'}</span>
                 </>
               )}
             </button>
 
             <button
               type="button"
-              onClick={handleDownloadMarkdown}
-              className="neu-button min-h-[38px] px-3 py-1.5 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer"
-              title={isFa ? 'دانلود فایل متنی' : 'Download Markdown'}
+              onClick={handleDownloadText}
+              className="btn btn-secondary px-3.5 text-[0.8125rem]"
+              title={isFa ? 'دریافت فایل متنی (.txt)' : 'Download as text (.txt)'}
+              aria-label={isFa ? 'دریافت فایل متنی (.txt)' : 'Download as text (.txt)'}
               id="modal-download-md-btn"
             >
-              <FileDown className="w-3.5 h-3.5 text-[#526987]" />
-              <span className="hidden sm:inline">MD</span>
+              <FileDown className="w-4 h-4 text-brand" aria-hidden="true" />
+              <span className="hidden md:inline">{isFa ? 'فایل متنی' : 'Text file'}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className="neu-button-primary min-h-[38px] px-4 py-1.5 rounded-full text-xs font-normal flex items-center gap-1.5 cursor-pointer"
+              className="btn btn-primary px-4 text-[0.8125rem]"
               id="modal-print-cv-btn"
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>{isFa ? 'چاپ / PDF' : 'Print / PDF'}</span>
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              <span>{isFa ? 'چاپ / ذخیره PDF' : 'Print / Save PDF'}</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              className="neu-button min-w-[38px] min-h-[38px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
-              aria-label={isFa ? 'بستن' : 'Close'}
+              className="btn-icon btn-secondary"
+              aria-label={isFa ? 'بستن (Esc)' : 'Close (Esc)'}
               id="modal-close-btn"
             >
               <X className="w-4 h-4" />
@@ -296,7 +321,7 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
                 <h2 className="text-xs font-bold text-blue-950 pb-1.5 mb-2 border-b border-slate-300">
                   {isFa ? 'خلاصه رزومه' : 'Executive Summary'}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed text-justify">
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed sm:text-justify">
                   {personalInfo.bio[modalLang]}
                 </p>
               </div>
@@ -312,7 +337,7 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
                         <span className="font-bold text-slate-900 text-sm">
                           {exp.role[modalLang]}
                         </span>
-                        <span className="font-mono font-semibold text-blue-900 tabular-nums">
+                        <span className="font-semibold text-blue-900 tabular-nums shrink-0">
                           {exp.period[modalLang]}
                         </span>
                       </div>
@@ -423,7 +448,7 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
                     <div key={idx} className="text-xs">
                       <div className="flex items-center justify-between gap-2 font-bold text-slate-900">
                         <span>{edu.degree[modalLang]}</span>
-                        <span className="font-mono text-slate-500 font-normal tabular-nums">{edu.period[modalLang]}</span>
+                        <span className="text-slate-500 font-normal tabular-nums shrink-0">{edu.period[modalLang]}</span>
                       </div>
                       <p className="text-slate-600 mt-0.5">{edu.institution[modalLang]}</p>
                     </div>
@@ -468,7 +493,7 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
                     <div key={idx}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-slate-900">{act.title[modalLang]}</span>
-                        <span className="text-[11px] font-mono text-slate-400 tabular-nums">{act.period[modalLang]}</span>
+                        <span className="text-[11px] text-slate-400 tabular-nums shrink-0">{act.period[modalLang]}</span>
                       </div>
                       <span className="text-slate-600 text-[11px] leading-tight block mt-0.5">
                         {act.description[modalLang]}
@@ -483,12 +508,13 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
           {/* Footer note */}
           <div className="mt-8 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
             <span>
-              {isFa ? 'رزومه رسمی راهبری آموزشی و مدیریتی • مجتمع مدارس هما' : 'Official Educational Leadership & Governance CV'}
+              {isFa ? `${personalInfo.name.fa} • ${personalInfo.role.fa}` : `${personalInfo.name.en} • ${personalInfo.role.en}`}
             </span>
-            <span>{isFa ? 'صفحه ۱ از ۱' : 'Page 1 of 1'}</span>
+            <span dir="ltr">{liveWebsite}</span>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

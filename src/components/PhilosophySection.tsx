@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
+import { HOVER_LIFT, LIQUID_SPRING, LiquidCard, Reveal } from './MotionPrimitives';
 import { UserCheck, Sparkles, Award, HeartHandshake, Activity, ShieldCheck, GraduationCap, Users } from 'lucide-react';
 
 interface PhilosophySectionProps {
@@ -28,17 +28,18 @@ export const PhilosophySection: React.FC<PhilosophySectionProps> = ({ lang }) =>
   return (
     <section
       id="philosophy"
-      className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
+      className="section section-band"
     >
+      <div className="page-container">
       {/* Section Header */}
-      <Reveal y={22} className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
-        <p className="text-xs font-medium text-[#526987]">
+      <Reveal className="section-header">
+        <p className="t-eyebrow">
           {isFa ? 'اصول راهبری دبیرستان' : 'Educational Framework'}
         </p>
-        <h2 className="text-3xl sm:text-4xl font-medium text-[#1B3252] tracking-tight text-balance">
+        <h2 className="t-h2">
           {isFa ? 'فلسفه آموزشی' : 'Leadership Philosophy'}
         </h2>
-        <p className="text-sm sm:text-base font-normal text-[#5C718A] leading-relaxed">
+        <p className="t-lede">
           {isFa
             ? 'چهار رکن بنیادین در مدیریت انسان‌محور و هدایت نسل آینده‌ساز دختران دبیرستان هما'
             : 'Four foundational pillars guiding human-centered school leadership and character development'}
@@ -46,47 +47,45 @@ export const PhilosophySection: React.FC<PhilosophySectionProps> = ({ lang }) =>
       </Reveal>
 
       {/* Four Liquid Porcelain Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {pillars.map((pillar, idx) => {
           const Icon = (pillar.iconName && iconMap[pillar.iconName]) || Sparkles;
           return (
-            <Reveal key={pillar.id || idx} delay={idx * 0.09} y={26} scale={0.98}>
-              <LiquidCard className="neu-card p-7 sm:p-9 flex flex-col justify-between h-full group">
+            <Reveal key={pillar.id || idx} delay={idx * 0.09}>
+              <LiquidCard className="card p-6 sm:p-8 flex flex-col h-full">
                 <div>
-                  {/* Organic Liquid Droplet Icon Medallion */}
+                  <div className="flex items-center justify-between gap-3 mb-5">
                   <motion.div
-                    whileHover={{ scale: 1.1, rotate: -6 }}
+                    whileHover={HOVER_LIFT}
                     transition={LIQUID_SPRING}
-                    className="w-14 h-14 liquid-droplet neu-button flex items-center justify-center mb-5 text-[#243B5D]"
+                    className="icon-tile"
                   >
-                    <Icon className="w-6 h-6 stroke-[1.5] text-[#243B5D]" />
+                    <Icon className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
                   </motion.div>
+                  <span className="card-index inline-flex items-center gap-2" aria-hidden="true">
+                    <span className="w-4 h-px bg-accent/60" />
+                    {isFa ? `۰${(idx + 1).toLocaleString('fa-IR')}` : `0${idx + 1}`}
+                  </span>
+                  </div>
 
                   {/* Card Title & Subtitle */}
-                  <h3 className="text-xl sm:text-2xl font-medium text-[#1B3252] mb-1.5 tracking-tight group-hover:text-[#3D5A80] transition-colors">
+                  <h3 className="t-h3 sm:text-xl">
                     {pillar.title?.[lang] || pillar.title?.fa || ''}
                   </h3>
-                  <div className="text-xs font-medium text-[#526987] mb-3.5">
+                  <div className="mt-1 mb-3 text-sm font-medium text-brand-600">
                     {pillar.subtitle?.[lang] || pillar.subtitle?.fa || ''}
                   </div>
 
                   {/* Description */}
-                  <p className="text-sm font-normal text-[#5C718A] leading-relaxed">
+                  <p className="t-body">
                     {pillar.description?.[lang] || pillar.description?.fa || ''}
                   </p>
-                </div>
-
-                {/* Subtle bottom caption */}
-                <div className="pt-5 mt-6 border-t border-white/60 flex items-center justify-between text-xs text-[#637994]">
-                  <span>{isFa ? 'دبیرستان دخترانه هما' : 'Homa Girls’ High School'}</span>
-                  <span className="tabular-nums font-mono text-[11px]">
-                    {isFa ? `۰${idx + 1}` : `0${idx + 1}`}
-                  </span>
                 </div>
               </LiquidCard>
             </Reveal>
           );
         })}
+      </div>
       </div>
     </section>
   );

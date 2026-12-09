@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { Reveal } from './MotionPrimitives';
+import { HOVER_LIFT, Reveal, TAP_PRESS, TWEEN } from './MotionPrimitives';
 import { ArrowUp, Mail, FileDown } from 'lucide-react';
 
 interface FooterProps {
@@ -58,97 +58,130 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
   const complexBadge = hero?.complexBadge?.[lang] || hero?.complexBadge?.fa || (isFa ? 'مجتمع مدارس هما' : 'Homa Schools');
   const email = contact?.email || 'doozandehhosna@gmail.com';
   const website = contact?.website || 'douzandeh.ir';
+  const gregorianYear = new Date().getFullYear();
+  let persianYear = '';
+  try {
+    persianYear = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' }).format(new Date());
+  } catch {
+    persianYear = (gregorianYear - 621).toLocaleString('fa-IR', { useGrouping: false });
+  }
+
+  const footerLinks = [
+    { href: '#philosophy', label: isFa ? 'فلسفه آموزشی' : 'Philosophy' },
+    { href: '#journey', label: isFa ? 'مسیر حرفه‌ای' : 'Journey' },
+    { href: '#achievements', label: isFa ? 'دستاوردها' : 'Achievements' },
+    { href: '#videos', label: isFa ? 'ویدیوها' : 'Videos' },
+    { href: '#contact', label: isFa ? 'تماس' : 'Contact' },
+  ];
 
   return (
-    <footer className="relative z-10 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      <Reveal y={20}>
-        {/* Floating Soft Liquid-Porcelain Bar */}
-        <div className="neu-panel-soft p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+    <footer className="on-dark relative z-10 bg-brand-strong text-white/75">
+      {/* Brass hairline: the single warm note on the dark band */}
+      <div className="h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" aria-hidden="true" />
+      <div className="page-container pt-12 pb-8 sm:pt-14">
+      <Reveal>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-start">
           {/* Brand Details */}
-          <div className="flex items-center gap-3.5">
+          <div className="md:col-span-5 lg:col-span-4 flex items-center gap-4 min-w-0">
             <motion.div
-              whileHover={{ scale: 1.09 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-              className="w-11 h-11 liquid-droplet overflow-hidden neu-circle-node p-0.5 shrink-0 flex items-center justify-center bg-[#E5EEF7]"
+              whileHover={HOVER_LIFT}
+              transition={TWEEN}
+              className="w-14 h-14 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-white/10 ring-2 ring-white/15 shadow-[0_0_0_4px_rgb(180_119_47/0.35)]"
             >
               {!avatarError ? (
                 <img
-                  src={hero?.photoUrl || './profile.jpg'}
-                  alt={`${brandName} - ${brandRole}`}
-                  className="w-full h-full object-cover rounded-[inherit] object-top"
+                  src={hero?.photoUrl || '/profile.jpg'}
+                  alt=""
+                  className="w-full h-full object-cover object-top"
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarError(true)}
                 />
               ) : (
-                <span className="text-xs font-medium text-[#3D5A80]">
-                  {isFa ? 'ح.د' : 'HD'}
+                <span className="text-sm font-bold text-white">
+                  {isFa ? 'ح‌د' : 'HD'}
                 </span>
               )}
             </motion.div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-base text-[#1B3252]">{brandName}</span>
-                <span aria-hidden="true" className="text-[#8FA8C8]">·</span>
-                <span className="text-xs font-normal text-[#526987]">{brandRole}</span>
-              </div>
-              <p className="text-xs font-normal text-[#5C718A] mt-0.5">
-                {complexBadge} · {isFa ? 'آموزش و پرورش منطقه ۵ تهران' : 'District 5 Tehran'}
+            <div className="min-w-0">
+              <div className="font-bold text-lg text-white leading-snug">{brandName}</div>
+              <div className="text-sm text-white/75 mt-0.5">{brandRole}</div>
+              <p className="text-xs text-white/60 mt-1">
+                {complexBadge} · {isFa ? 'آموزش و پرورش منطقه ۵ تهران' : 'District 5, Tehran'}
               </p>
             </div>
           </div>
 
+          {/* Quick links */}
+          <nav
+            aria-label={isFa ? 'پیوندهای پانویس' : 'Footer navigation'}
+            className="md:col-span-7 lg:col-span-5 lg:justify-self-center"
+          >
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {footerLinks.map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={l.href}
+                    className="inline-flex min-h-11 items-center text-white/75 hover:text-white transition-colors"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
           {/* Action Controls */}
-          <div className="flex items-center gap-2.5">
+          <div className="md:col-span-12 lg:col-span-3 flex items-center gap-2.5 flex-wrap lg:justify-end">
             <motion.button
               type="button"
-              whileHover={{ scale: 1.04, y: -1 }}
-              whileTap={{ scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              whileHover={HOVER_LIFT}
+              whileTap={TAP_PRESS}
+              transition={TWEEN}
               onClick={onOpenResumeModal}
-              className="neu-button min-h-[40px] px-4 py-2 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn bg-white text-brand-strong hover:bg-brand-soft"
               id="footer-resume-btn"
             >
-              <FileDown className="w-3.5 h-3.5 text-[#526987]" />
+              <FileDown className="w-4 h-4" aria-hidden="true" />
               <span>{isFa ? 'رزومه رسمی' : 'Official CV'}</span>
             </motion.button>
 
             <motion.a
-              whileHover={{ scale: 1.1, y: -1 }}
-              whileTap={{ scale: 0.94 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              whileHover={HOVER_LIFT}
+              whileTap={TAP_PRESS}
+              transition={TWEEN}
               href={`mailto:${email}`}
-              className="neu-button liquid-droplet min-w-[40px] min-h-[40px] text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
+              className="btn-icon border border-white/25 text-white hover:bg-white/10 transition-colors"
               aria-label={isFa ? 'ارسال ایمیل' : 'Send Email'}
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-4 h-4" aria-hidden="true" />
             </motion.a>
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.1, y: -2 }}
-              whileTap={{ scale: 0.94 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              whileHover={HOVER_LIFT}
+              whileTap={TAP_PRESS}
+              transition={TWEEN}
               onClick={scrollToTop}
-              className="neu-button liquid-droplet min-w-[40px] min-h-[40px] text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
+              className="btn-icon border border-white/25 text-white hover:bg-white/10 transition-colors"
               aria-label={isFa ? 'بازگشت به ابتدای صفحه' : 'Back to top'}
               title={isFa ? 'بازگشت به بالا' : 'Back to top'}
             >
-              <ArrowUp className="w-4 h-4" />
+              <ArrowUp className="w-4 h-4" aria-hidden="true" />
             </motion.button>
           </div>
         </div>
 
         {/* Domain & Copyright Subtitle */}
-        <div className="mt-6 text-center text-xs font-normal text-[#5C718A] flex flex-col sm:flex-row items-center justify-center gap-2 select-none">
+        <div className="mt-10 pt-6 border-t border-white/12 text-xs text-white/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 select-none">
           <span onClick={handleStealthTrigger} className="cursor-default">
             {isFa
-              ? 'تمامی حقوق محفوظ است © ۱۴۰۴ حسنا دوزنده'
-              : 'All rights reserved © 2026 Hosna Doozandeh'}
+              ? `© ${persianYear} ${brandName} · تمامی حقوق محفوظ است`
+              : `© ${gregorianYear} ${brandName}. All rights reserved.`}
           </span>
-          <span className="hidden sm:inline text-[#8FA8C8]" aria-hidden="true">·</span>
-          <span className="font-mono text-[11px]">{website}</span>
+          <span dir="ltr" className="tracking-wide">{website}</span>
         </div>
       </Reveal>
+      </div>
     </footer>
   );
 };

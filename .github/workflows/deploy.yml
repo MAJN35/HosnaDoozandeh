@@ -29,15 +29,25 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci || npm install
-          else
-            npm install
-          fi
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
 
       - name: Build with Vite
         run: npm run build
+
+      - name: Verify build output
+        run: |
+          test -s dist/index.html
+          test -s dist/404.html
+          test -f dist/CNAME
+          # index.html must reference hashed module + legacy entry scripts that exist in dist/assets
+          for f in $(grep -oE '/assets/[A-Za-z0-9._-]+\.(js|css)' dist/index.html | sort -u); do
+            test -s "dist$f" || { echo "Missing referenced asset: $f"; exit 1; }
+          done
+          grep -q 'vite-legacy-entry' dist/index.html
+          ls -la dist dist/assets | head -60
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

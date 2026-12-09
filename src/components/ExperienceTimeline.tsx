@@ -1,18 +1,21 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
-import { Calendar, Building2 } from 'lucide-react';
+import { HOVER_LIFT, LIQUID_SPRING, LiquidCard, Reveal } from './MotionPrimitives';
+import { Calendar, Building2, ChevronDown, FileText } from 'lucide-react';
 
 interface ExperienceTimelineProps {
   lang: Language;
+  onOpenResumeModal?: () => void;
 }
 
-export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) => {
+export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang, onOpenResumeModal }) => {
   const { content } = useSiteContent();
   const isFa = lang === 'fa';
   const experiences = Array.isArray(content?.experiences) ? content.experiences : [];
+
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -28,129 +31,137 @@ export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) 
   return (
     <section
       id="journey"
-      className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto"
+      className="section"
     >
+      <div className="page-container lg:grid lg:grid-cols-12 lg:gap-12">
+      <div className="lg:col-span-4">
       {/* Header */}
-      <Reveal y={22} className="text-center max-w-2xl mx-auto mb-12 sm:mb-18 space-y-3">
-        <p className="text-xs font-medium text-[#526987]">
-          {isFa ? 'سوابق سازمانی و مدیریتی' : 'Career Progression'}
+      <Reveal className="section-header lg:sticky lg:top-28 lg:mb-0">
+        <p className="t-eyebrow">
+          {isFa ? 'سوابق مدیریتی' : 'Experience'}
         </p>
-        <h2 className="text-3xl sm:text-4xl font-medium text-[#1B3252] tracking-tight text-balance">
+        <h2 className="t-h2">
           {isFa ? 'مسیر حرفه‌ای' : 'Professional Journey'}
         </h2>
-        <p className="text-sm sm:text-base font-normal text-[#5C718A] leading-relaxed">
+        <p className="t-lede">
           {isFa
-            ? 'بیش از یک دهه راهبری، تأسیس و مدیریت در سطوح مختلف مجتمع مدارس هما'
-            : 'Over a decade of foundational leadership, founding, and governance across Homa Schools'}
+            ? 'بیش از یک دهه تأسیس، مدیریت و راهبری در مدارس هما؛ از دبستان تا دبیرستان.'
+            : 'More than a decade founding, running and governing Homa schools, from elementary to senior high.'}
         </p>
+        {onOpenResumeModal && (
+          <button type="button" onClick={onOpenResumeModal} className="btn btn-secondary mt-2 self-start">
+            <FileText className="w-4 h-4" aria-hidden="true" />
+            <span>{isFa ? 'مشاهده رزومه کامل' : 'View full CV'}</span>
+          </button>
+        )}
       </Reveal>
 
-      {/* Physical Interface Timeline with Scroll-Linked Liquid Spine */}
-      <div ref={timelineRef} className="relative">
-        {/* Static Track Line */}
+      {/* Single-column editorial timeline with scroll-linked spine */}
+      </div>
+
+      <div ref={timelineRef} className="relative max-w-3xl lg:max-w-none lg:col-span-8">
+        {/* Static track */}
         <div
-          className="absolute top-5 bottom-5 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 w-[2.5px] rounded-full bg-[#C8D9EA]/70"
+          className="absolute top-4 bottom-4 start-[11px] w-0.5 rounded-full bg-line"
           aria-hidden="true"
         />
 
-        {/* Animated Scroll-Filled Liquid Spine */}
+        {/* Scroll-filled spine */}
         <motion.div
           style={{ scaleY: lineScaleY, transformOrigin: 'top' }}
-          className="absolute top-5 bottom-5 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 w-[2.5px] rounded-full bg-gradient-to-b from-[#243B5D] via-[#4C6E96] to-[#8FA8C8]"
+          className="absolute top-4 bottom-4 start-[11px] w-0.5 rounded-full bg-brand-600"
           aria-hidden="true"
         />
 
-        {/* Timeline Items List */}
-        <div className="space-y-8 sm:space-y-10">
+        <ol className="space-y-5 sm:space-y-6">
           {experiences.map((exp, index) => {
             const isEven = index % 2 === 0;
             const slideOffset = isEven ? (isFa ? 20 : -20) : (isFa ? -20 : 20);
+            const itemKey = exp.id || String(index);
+            const isOpen = Boolean(expanded[itemKey]);
+            const duties = (Array.isArray(exp.duties?.[lang]) ? exp.duties[lang] : exp.duties?.fa || []).filter(Boolean);
 
             return (
-              <div
-                key={exp.id || index}
-                className={`relative flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-12 ${
-                  isEven ? 'md:flex-row-reverse' : ''
-                }`}
-              >
-                {/* Centered Organic Liquid Timeline Node */}
+              <li key={exp.id || index} className="relative ps-10 sm:ps-12">
+                {/* Timeline node */}
                 <motion.div
-                  whileHover={{ scale: 1.22 }}
+                  whileHover={HOVER_LIFT}
                   transition={LIQUID_SPRING}
-                  className="absolute top-6 md:top-1/2 md:-translate-y-1/2 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 z-10 w-9 h-9 liquid-droplet neu-circle-node flex items-center justify-center"
+                  className={`absolute start-0 top-6 z-10 w-6 h-6 rounded-full bg-surface border-2 flex items-center justify-center ${
+                    exp.isCurrent ? 'border-brand' : 'border-line-strong'
+                  }`}
                   aria-hidden="true"
                 >
                   <div
-                    className={`w-3 h-3 liquid-blob-medium transition-transform ${
-                      exp.isCurrent ? 'bg-[#3D5A80] ring-4 ring-[#3D5A80]/20' : 'bg-[#8FA8C8]'
-                    }`}
+                    className={`w-2 h-2 rounded-full ${exp.isCurrent ? 'bg-accent' : 'bg-ink-4/60'}`}
                   />
                 </motion.div>
 
-                {/* Content Card */}
-                <div
-                  className={`w-full md:w-[calc(50%-2.5rem)] rtl:pr-12 ltr:pl-12 md:rtl:pr-0 md:ltr:pl-0 ${
-                    isEven
-                      ? 'rtl:md:text-right ltr:md:text-left'
-                      : 'rtl:md:text-left ltr:md:text-right'
-                  }`}
-                >
-                  <Reveal delay={index * 0.07} y={18} x={slideOffset}>
-                    <LiquidCard hoverY={-4} className="neu-card p-6 sm:p-7 group">
-                      {/* Period & Active Metadata */}
-                      <div
-                        className={`flex items-center gap-2 mb-2.5 flex-wrap text-xs text-[#526987] ${
-                          isEven
-                            ? 'rtl:md:justify-start ltr:md:justify-end'
-                            : 'rtl:md:justify-end ltr:md:justify-start'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
-                          <Calendar className="w-3.5 h-3.5 text-[#526987]" />
-                          <span>{exp.period?.[lang] || exp.period?.fa || ''}</span>
-                        </span>
+                <Reveal delay={index * 0.07} x={slideOffset}>
+                  <LiquidCard hoverY={-4} className="card p-5 sm:p-6">
+                    {/* Period & status */}
+                    <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-3 ltr:tabular-nums">
+                        <Calendar className="w-4 h-4 text-ink-4" aria-hidden="true" />
+                        <span>{exp.period?.[lang] || exp.period?.fa || ''}</span>
+                      </span>
 
-                        {exp.isCurrent && (
-                          <>
-                            <span aria-hidden="true" className="text-[#8FA8C8]">·</span>
-                            <span className="font-medium text-[#1B3252]">
-                              {isFa ? 'سمت فعال' : 'Active Role'}
-                            </span>
-                          </>
+                      {exp.isCurrent && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
+                          <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
+                          {isFa ? 'سمت فعلی' : 'Current Role'}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="t-h3 sm:text-xl">
+                      {exp.role?.[lang] || exp.role?.fa || ''}
+                    </h3>
+
+                    <div className="mt-1 flex items-center gap-1.5 text-sm font-medium text-brand-600">
+                      <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{exp.organization?.[lang] || exp.organization?.fa || ''}</span>
+                    </div>
+
+                    <p className="t-body mt-3">
+                      {exp.description?.[lang] || exp.description?.fa || ''}
+                    </p>
+
+                    {duties.length > 0 && (
+                      <div className="mt-3">
+                        <button
+                          type="button"
+                          onClick={() => setExpanded((prev) => ({ ...prev, [itemKey]: !prev[itemKey] }))}
+                          aria-expanded={isOpen}
+                          aria-controls={`duties-${itemKey}`}
+                          className="inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-brand hover:underline underline-offset-4 cursor-pointer"
+                        >
+                          <span>
+                            {isOpen
+                              ? isFa ? 'بستن جزئیات' : 'Hide responsibilities'
+                              : isFa ? `مسئولیت‌های کلیدی (${duties.length.toLocaleString('fa-IR')})` : `Key responsibilities (${duties.length})`}
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {isOpen && (
+                          <ul id={`duties-${itemKey}`} className="mt-2 space-y-1.5 border-s-2 border-line ps-4">
+                            {duties.map((d, dIdx) => (
+                              <li key={dIdx} className="t-body text-[0.9375rem]">{d}</li>
+                            ))}
+                          </ul>
                         )}
                       </div>
-
-                      {/* Role */}
-                      <h3 className="text-lg sm:text-xl font-medium text-[#1B3252] mb-1 tracking-tight">
-                        {exp.role?.[lang] || exp.role?.fa || ''}
-                      </h3>
-
-                      {/* Institution */}
-                      <div
-                        className={`flex items-center gap-1.5 text-xs font-medium text-[#526987] mb-3 ${
-                          isEven
-                            ? 'rtl:md:justify-start ltr:md:justify-end'
-                            : 'rtl:md:justify-end ltr:md:justify-start'
-                        }`}
-                      >
-                        <Building2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{exp.organization?.[lang] || exp.organization?.fa || ''}</span>
-                      </div>
-
-                      {/* Description */}
-                      <p className="text-xs sm:text-sm font-normal text-[#5C718A] leading-relaxed">
-                        {exp.description?.[lang] || exp.description?.fa || ''}
-                      </p>
-                    </LiquidCard>
-                  </Reveal>
-                </div>
-
-                {/* Empty opposite placeholder on desktop */}
-                <div className="hidden md:block md:w-[calc(50%-2.5rem)]" />
-              </div>
+                    )}
+                  </LiquidCard>
+                </Reveal>
+              </li>
             );
           })}
-        </div>
+        </ol>
+      </div>
       </div>
     </section>
   );

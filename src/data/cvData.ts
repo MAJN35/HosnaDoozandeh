@@ -1,5 +1,4 @@
 import {
-  Project,
   SkillItem,
   ExperienceItem,
   EducationItem,
@@ -43,7 +42,7 @@ export const personalInfo = {
       fa: '۱۳۶۰',
       en: '1981',
     },
-    photoUrl: './profile.jpg',
+    photoUrl: '/profile.jpg',
   },
   keyMetrics: [
     {
@@ -777,8 +776,8 @@ export const extracurricularActivities: ExtracurricularItem[] = [
 
 export const languageSkills = [
   {
-    language: { fa: 'فارسی', en: 'Persian (Farsi)' },
-    level: { fa: 'زبان مادری / مسلط کامل', en: 'Native / Fully Fluent' },
+    language: { fa: 'فارسی', en: 'Persian' },
+    level: { fa: 'زبان مادری', en: 'Native' },
     percentage: 100,
   },
   {
