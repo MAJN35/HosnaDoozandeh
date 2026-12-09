@@ -322,47 +322,70 @@
       </div>
     </div>
 
-    <!-- ES5-compatible boot watchdog: prevents silent white screens on mobile errors or stalled networks -->
+    <!-- ES5-compatible boot watchdog: prevents silent white screens and surfaces real errors -->
     <script>
       (function () {
         window.__APP_MOUNTED__ = false;
-        function showBootRecovery(msg) {
-          if (window.__APP_MOUNTED__) return;
+        function isActuallyMounted() {
+          if (window.__APP_MOUNTED__) return true;
+          var rootEl = document.getElementById('root');
+          var bootShell = document.getElementById('boot-shell');
+          return Boolean(rootEl && rootEl.children.length > 0 && !bootShell);
+        }
+        function showBootRecovery(msg, detail) {
+          if (isActuallyMounted()) return;
           var statusEl = document.getElementById('boot-status');
           var actionsEl = document.getElementById('boot-actions');
           var spinner = document.querySelector('.boot-spinner');
           if (spinner) spinner.style.display = 'none';
           if (statusEl) {
             statusEl.textContent = msg || 'بارگذاری صفحه بیش از حد معمول طول کشید. لطفاً اتصال اینترنت را بررسی کرده و مجدداً تلاش نمایید.';
+            if (detail) {
+              var pre = document.getElementById('boot-error-detail');
+              if (!pre) {
+                pre = document.createElement('div');
+                pre.id = 'boot-error-detail';
+                pre.style.cssText = 'margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(36,59,93,0.06);color:#526987;font-size:11px;direction:ltr;text-align:left;word-break:break-word;font-family:monospace;';
+                statusEl.parentNode.insertBefore(pre, actionsEl);
+              }
+              pre.textContent = String(detail).slice(0, 220);
+            }
           }
           if (actionsEl) {
             actionsEl.style.display = 'flex';
           }
         }
-        window.addEventListener('error', function () {
-          if (!window.__APP_MOUNTED__) {
-            showBootRecovery('در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً مرورگر خود را به‌روزرسانی کرده یا دکمه زیر را لمس کنید.');
+        window.__REPORT_BOOT_ERROR__ = function (err) {
+          var detail = err && (err.message || err);
+          showBootRecovery(
+            'در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً دکمه پاک‌سازی حافظه مرورگر را لمس کنید.',
+            detail
+          );
+        };
+        window.addEventListener('error', function (ev) {
+          if (!isActuallyMounted()) {
+            var detail = (ev && ev.message) || (ev && ev.target && ev.target.src) || '';
+            showBootRecovery(
+              'در بارگذاری صفحه روی مرورگر این دستگاه خطایی رخ داد. لطفاً صفحه را مجدداً بارگذاری کنید.',
+              detail
+            );
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (ev) {
+          if (!isActuallyMounted()) {
+            var reason = ev && ev.reason;
+            var detail = reason && (reason.message || reason);
+            showBootRecovery(
+              'در اجرای اسکریپت وب‌سایت خطایی رخ داد. لطفاً دوباره تلاش کنید.',
+              detail
+            );
           }
         });
         window.setTimeout(function () {
-          if (!window.__APP_MOUNTED__) {
+          if (!isActuallyMounted()) {
             showBootRecovery('اتصال اینترنت کند است یا مرورگر در بارگذاری اسکریپت با مشکل مواجه شد. لطفاً دوباره تلاش کنید.');
           }
-        }, 9000);
-      })();
-    </script>
-
-    <!-- Fallback for very old mobile browsers without ES Module support -->
-    <script nomodule>
-      (function () {
-        var statusEl = document.getElementById('boot-status');
-        var actionsEl = document.getElementById('boot-actions');
-        var spinner = document.querySelector('.boot-spinner');
-        if (spinner) spinner.style.display = 'none';
-        if (statusEl) {
-          statusEl.textContent = 'مرورگر گوشی شما قدیمی است. لطفاً وب‌سایت را با نسخه جدید Chrome یا Safari باز کنید.';
-        }
-        if (actionsEl) actionsEl.style.display = 'flex';
+        }, 20000);
       })();
     </script>
 

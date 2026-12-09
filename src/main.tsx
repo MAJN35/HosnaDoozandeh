@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
-import '@fontsource/vazirmatn/300.css';
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/500.css';
 import '@fontsource/vazirmatn/600.css';
@@ -17,6 +16,7 @@ import './index.css';
 declare global {
   interface Window {
     __APP_MOUNTED__?: boolean;
+    __REPORT_BOOT_ERROR__?: (err: unknown) => void;
   }
 }
 
@@ -36,5 +36,6 @@ if (rootElement) {
     window.__APP_MOUNTED__ = true;
   } catch (err) {
     console.error('Fatal mount error:', err);
+    window.__REPORT_BOOT_ERROR__?.(err);
   }
 }
