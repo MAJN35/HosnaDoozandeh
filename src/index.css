@@ -33,71 +33,215 @@
   }
 }
 
-/* Soft Neumorphism System (#E8F0F8 background, #EDF4FA primary surface, #E5EEF7 secondary) */
+/* Soft Liquid Neumorphism System (#E8F0F8 canvas, #EDF4FA primary porcelain, #E5EEF7 recessed) */
+
+@keyframes liquid-morph-slow {
+  0%, 100% {
+    border-radius: 56% 44% 48% 52% / 46% 56% 44% 54%;
+  }
+  25% {
+    border-radius: 44% 56% 60% 40% / 55% 43% 57% 45%;
+  }
+  50% {
+    border-radius: 52% 48% 41% 59% / 43% 54% 46% 57%;
+  }
+  75% {
+    border-radius: 61% 39% 53% 47% / 53% 47% 53% 47%;
+  }
+}
+
+@keyframes liquid-morph-medium {
+  0%, 100% {
+    border-radius: 48% 52% 58% 42% / 52% 46% 54% 48%;
+  }
+  33% {
+    border-radius: 60% 40% 45% 55% / 44% 58% 42% 56%;
+  }
+  66% {
+    border-radius: 42% 58% 52% 48% / 57% 45% 55% 43%;
+  }
+}
+
+@keyframes liquid-float-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  33% {
+    transform: translate3d(14px, -18px, 0) rotate(6deg) scale(1.04);
+  }
+  66% {
+    transform: translate3d(-12px, 12px, 0) rotate(-5deg) scale(0.97);
+  }
+}
+
+@keyframes liquid-sheen-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.liquid-blob-slow {
+  animation:
+    liquid-morph-slow 11s ease-in-out infinite,
+    liquid-float-drift 16s ease-in-out infinite;
+  will-change: transform, border-radius;
+}
+
+.liquid-blob-medium {
+  animation: liquid-morph-medium 7.5s ease-in-out infinite;
+  will-change: border-radius;
+}
+
+/* Organic Liquid Droplet Shape for Icons, Play Buttons, and Timeline Nodes */
+.liquid-droplet,
+.neu-circle-node.liquid-droplet,
+.neu-button.liquid-droplet,
+.neu-button-primary.liquid-droplet {
+  border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%;
+  transition:
+    border-radius 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) {
+  .liquid-droplet:hover,
+  .group:hover .liquid-droplet,
+  .neu-circle-node.liquid-droplet:hover,
+  .neu-button.liquid-droplet:hover,
+  .group:hover .neu-button.liquid-droplet {
+    border-radius: 58% 42% 44% 56% / 54% 58% 42% 46%;
+  }
+}
+
+.liquid-droplet:active {
+  transform: scaleX(1.08) scaleY(0.92);
+}
+
+/* Cursor-reactive liquid porcelain surface sheen */
+.liquid-surface {
+  position: relative;
+  overflow: hidden;
+  --lx: 50%;
+  --ly: 20%;
+}
+
+.liquid-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    320px circle at var(--lx) var(--ly),
+    rgba(255, 255, 255, 0.72),
+    rgba(205, 224, 245, 0.22) 42%,
+    transparent 74%
+  );
+  transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+}
+
+.liquid-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.92);
+  opacity: 0.85;
+  z-index: 2;
+}
+
+@media (hover: hover) {
+  .liquid-surface:hover::before {
+    opacity: 1;
+  }
+}
+
+.liquid-surface > * {
+  position: relative;
+  z-index: 3;
+}
 
 /* Raised Panels */
 .neu-panel {
-  background: #EDF4FA;
-  border-radius: 32px;
+  background: linear-gradient(155deg, #F1F6FC 0%, #EAF2FA 55%, #E7F0F9 100%);
+  border-radius: 36px;
   box-shadow:
-    -10px -10px 26px rgba(255, 255, 255, 0.95),
-    10px 12px 28px rgba(175, 195, 222, 0.42),
-    inset 0 1px 1px rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+    -10px -10px 26px rgba(255, 255, 255, 0.96),
+    10px 14px 30px rgba(168, 190, 218, 0.42),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.72);
 }
 
 .neu-panel-soft {
-  background: #EDF4FA;
-  border-radius: 24px;
-  box-shadow:
-    -8px -8px 20px rgba(255, 255, 255, 0.92),
-    8px 10px 22px rgba(175, 195, 222, 0.38),
-    inset 0 1px 1px rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Floating Interactive Card */
-.neu-card {
-  background: #EDF4FA;
+  background: linear-gradient(150deg, #F0F6FC 0%, #E9F1FA 100%);
   border-radius: 26px;
   box-shadow:
-    -7px -7px 18px rgba(255, 255, 255, 0.95),
-    7px 8px 20px rgba(175, 195, 222, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    -8px -8px 20px rgba(255, 255, 255, 0.94),
+    8px 10px 22px rgba(172, 193, 220, 0.38),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Floating Interactive Card with Fluid Elasticity */
+.neu-card {
+  background: linear-gradient(152deg, #F1F7FC 0%, #EAF2FA 100%);
+  border-radius: 28px;
+  box-shadow:
+    -7px -7px 18px rgba(255, 255, 255, 0.96),
+    8px 10px 22px rgba(170, 192, 220, 0.4),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 @media (hover: hover) {
   .neu-card:hover {
     transform: translateY(-4px);
+    border-radius: 32px 24px 32px 24px;
     box-shadow:
       -10px -10px 26px rgba(255, 255, 255, 1),
-      10px 14px 28px rgba(160, 184, 214, 0.5),
-      inset 0 1px 1px rgba(255, 255, 255, 0.92);
+      10px 16px 30px rgba(154, 180, 212, 0.5),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.96);
   }
 
   .neu-panel-soft:hover {
     transform: translateY(-3px);
+    border-radius: 30px 23px 30px 23px;
     box-shadow:
       -10px -10px 24px rgba(255, 255, 255, 0.98),
-      10px 12px 26px rgba(165, 188, 216, 0.45),
-      inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      10px 13px 28px rgba(162, 186, 216, 0.46),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.94);
   }
 }
 
 /* Tactile Raised Physical Buttons */
 .neu-button {
-  background: #EDF4FA;
+  background: linear-gradient(148deg, #F3F8FD 0%, #E8F0F9 100%);
   color: #243B5D;
   box-shadow:
-    -4px -4px 12px rgba(255, 255, 255, 0.95),
-    4px 5px 14px rgba(175, 195, 222, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    -4px -4px 12px rgba(255, 255, 255, 0.96),
+    4px 5px 14px rgba(172, 193, 220, 0.45),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) {
@@ -105,42 +249,60 @@
     transform: translateY(-1.5px);
     box-shadow:
       -6px -6px 16px rgba(255, 255, 255, 1),
-      6px 7px 18px rgba(168, 190, 218, 0.5),
-      inset 0 1px 1px rgba(255, 255, 255, 0.95);
+      6px 8px 18px rgba(165, 188, 218, 0.52),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.98);
   }
 }
 
 .neu-button:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scaleX(1.03) scaleY(0.96);
   box-shadow:
     inset 3px 3px 6px rgba(170, 190, 218, 0.48),
     inset -3px -3px 6px rgba(255, 255, 255, 0.95);
 }
 
-/* Primary Darker Slate Button */
+/* Primary Darker Slate Button with Liquid Sheen */
 .neu-button-primary {
-  background: linear-gradient(145deg, #2A4367, #1E3352);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #2D4970, #1D3251);
   color: #F0F6FC;
   box-shadow:
     -4px -4px 14px rgba(255, 255, 255, 0.9),
-    5px 6px 18px rgba(36, 59, 93, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    5px 7px 18px rgba(36, 59, 93, 0.36),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.neu-button-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
 }
 
 @media (hover: hover) {
   .neu-button-primary:hover {
-    transform: translateY(-1.5px);
+    transform: translateY(-2px);
     box-shadow:
       -5px -5px 16px rgba(255, 255, 255, 0.95),
-      7px 9px 22px rgba(36, 59, 93, 0.42),
-      inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      7px 10px 24px rgba(36, 59, 93, 0.44),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.4);
+  }
+
+  .neu-button-primary:hover::after {
+    animation: liquid-sheen-sweep 0.85s cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
 .neu-button-primary:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scaleX(1.03) scaleY(0.96);
   box-shadow:
     inset 3px 3px 7px rgba(15, 26, 42, 0.6),
     inset -2px -2px 5px rgba(255, 255, 255, 0.15);
@@ -166,22 +328,22 @@
 
 /* Circular Raised Dial (Portrait & Play Controls) */
 .neu-dial {
-  background: linear-gradient(145deg, #F2F7FC, #E6EFF8);
+  background: linear-gradient(145deg, #F3F8FD, #E5EFF8);
   box-shadow:
     -12px -12px 28px rgba(255, 255, 255, 0.98),
-    12px 14px 30px rgba(168, 190, 216, 0.46),
-    inset 0 2px 3px rgba(255, 255, 255, 0.95);
+    12px 14px 30px rgba(165, 188, 216, 0.46),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96);
   border: 6px solid #EDF4FA;
   border-radius: 9999px;
 }
 
 .neu-circle-node {
-  background: #EDF4FA;
+  background: linear-gradient(145deg, #F3F8FD, #E8F0F8);
   box-shadow:
-    -3px -3px 8px rgba(255, 255, 255, 0.95),
-    3px 4px 10px rgba(175, 195, 222, 0.42),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+    -3px -3px 8px rgba(255, 255, 255, 0.96),
+    3px 4px 10px rgba(172, 193, 220, 0.44),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.85);
   border-radius: 9999px;
 }
 

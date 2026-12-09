@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { copyToClipboard } from '../utils/browserSafe';
-import { Reveal, SMOOTH_EASE } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal, SMOOTH_EASE } from './MotionPrimitives';
 import { Mail, MapPin, Globe, Send, CheckCircle2, Copy, Check, ExternalLink } from 'lucide-react';
 
 interface ContactSectionProps {
@@ -75,9 +75,18 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
       id="contact"
       className="py-14 sm:py-22 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
     >
-      {/* Large Floating Contact Panel */}
+      {/* Large Floating Liquid Porcelain Contact Panel */}
       <Reveal y={28} scale={0.99}>
-        <div className="neu-panel p-6 sm:p-10 lg:p-14">
+        <div className="neu-panel p-6 sm:p-10 lg:p-14 relative overflow-hidden">
+          <div
+            className="pointer-events-none absolute -top-24 rtl:-right-20 ltr:-left-20 w-72 h-72 liquid-blob-slow opacity-60 blur-2xl"
+            style={{
+              background:
+                'radial-gradient(circle at 45% 45%, rgba(255,255,255,0.9), rgba(190,213,240,0.42) 55%, transparent 78%)',
+            }}
+            aria-hidden="true"
+          />
+          <div className="relative z-10">
           {/* Header Content */}
           <div className="max-w-2xl mx-auto text-center mb-10 sm:mb-14 space-y-3">
             <p className="text-xs font-medium text-[#526987]">
@@ -265,13 +274,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
             {/* Contact Direct Cards */}
             <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
               {/* Email Card */}
-              <motion.div
-                whileHover={{ y: -3 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                className="neu-card p-6 flex items-start justify-between gap-3"
-              >
+              <LiquidCard as="div" hoverY={-4} className="neu-card p-6 flex items-start justify-between gap-3 group">
                 <div className="flex items-start gap-4 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl neu-button flex items-center justify-center text-[#243B5D] shrink-0">
+                  <div className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0">
                     <Mail className="w-5 h-5 stroke-[1.5]" />
                   </div>
                   <div className="min-w-0">
@@ -292,8 +297,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                   type="button"
                   whileHover={{ scale: 1.08 }}
                   whileTap={{ scale: 0.9 }}
+                  transition={LIQUID_SPRING}
                   onClick={handleCopyEmail}
-                  className="neu-button min-w-[40px] min-h-[40px] rounded-xl text-[#5C718A] hover:text-[#1B3252] flex items-center justify-center cursor-pointer shrink-0"
+                  className="neu-button liquid-droplet min-w-[40px] min-h-[40px] text-[#5C718A] hover:text-[#1B3252] flex items-center justify-center cursor-pointer shrink-0"
                   title={isFa ? 'کپی آدرس ایمیل' : 'Copy Email'}
                   aria-label={isFa ? 'کپی آدرس ایمیل' : 'Copy Email'}
                 >
@@ -310,15 +316,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                     </motion.span>
                   </AnimatePresence>
                 </motion.button>
-              </motion.div>
+              </LiquidCard>
 
               {/* Official Website Card */}
-              <motion.div
-                whileHover={{ y: -3 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                className="neu-card p-6 flex items-center gap-4"
-              >
-                <div className="w-11 h-11 rounded-2xl neu-button flex items-center justify-center text-[#243B5D] shrink-0">
+              <LiquidCard as="div" hoverY={-4} className="neu-card p-6 flex items-center gap-4 group">
+                <div className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0">
                   <Globe className="w-5 h-5 stroke-[1.5]" />
                 </div>
                 <div className="min-w-0">
@@ -335,15 +337,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                     {contact?.website || 'douzandeh.ir'}
                   </a>
                 </div>
-              </motion.div>
+              </LiquidCard>
 
               {/* District Location Card */}
-              <motion.div
-                whileHover={{ y: -3 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                className="neu-card p-6 flex items-center gap-4"
-              >
-                <div className="w-11 h-11 rounded-2xl neu-button flex items-center justify-center text-[#243B5D] shrink-0">
+              <LiquidCard as="div" hoverY={-4} className="neu-card p-6 flex items-center gap-4 group">
+                <div className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0">
                   <MapPin className="w-5 h-5 stroke-[1.5]" />
                 </div>
                 <div>
@@ -355,7 +353,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                       (isFa ? 'تهران، منطقه ۵ • مجتمع مدارس هما' : 'Tehran, District 5 • Homa Schools Complex')}
                   </div>
                 </div>
-              </motion.div>
+              </LiquidCard>
 
               {/* Office Note */}
               <div className="neu-panel-soft p-5 text-xs font-normal text-[#5C718A] leading-relaxed">
@@ -366,6 +364,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ lang }) => {
                     : 'Educational correspondence and meeting appointments are addressed during working days.')}
               </div>
             </div>
+          </div>
           </div>
         </div>
       </Reveal>

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Language, VideoItemContent } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { parseVideoUrl, ParsedVideo } from '../utils/videoHelper';
-import { Reveal, SMOOTH_EASE } from './MotionPrimitives';
+import { LiquidCard, Reveal, SMOOTH_EASE } from './MotionPrimitives';
 import {
   Play,
   X,
@@ -141,10 +141,10 @@ const LazyVideoPreview: React.FC<{
       {/* Measured contrast scrim */}
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#1B3252]/70 via-[#1B3252]/20 to-transparent group-hover:from-[#1B3252]/80 transition-colors duration-300" />
 
-      {/* Center Play Affordance */}
+      {/* Center Liquid Play Affordance */}
       <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-        <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full neu-dial flex items-center justify-center group-hover:scale-110 transition-transform duration-300 ease-out shadow-lg">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full neu-button-primary flex items-center justify-center text-white">
+        <div className="w-14 h-14 sm:w-15 sm:h-15 liquid-blob-medium neu-dial flex items-center justify-center group-hover:scale-110 transition-transform duration-300 ease-out shadow-lg">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 liquid-droplet neu-button-primary flex items-center justify-center text-white">
             <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
           </div>
         </div>
@@ -220,10 +220,9 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
 
           return (
             <Reveal key={video.id || idx} delay={idx * 0.09} y={26} scale={0.98}>
-              <motion.article
-                whileHover={{ y: -6 }}
-                whileTap={{ scale: 0.985 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+              <LiquidCard
+                hoverY={-6}
+                interactive
                 role="button"
                 tabIndex={0}
                 itemScope
@@ -285,7 +284,7 @@ export const VideosSection: React.FC<VideosSectionProps> = ({ lang }) => {
                     </span>
                   </div>
                 </div>
-              </motion.article>
+              </LiquidCard>
             </Reveal>
           );
         })}

@@ -19,7 +19,12 @@ import { TestimonialsSection } from './components/TestimonialsSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { SeoManager } from './components/SeoManager';
-import { LanguageTransitionOverlay, SMOOTH_EASE } from './components/MotionPrimitives';
+import {
+  LanguageTransitionOverlay,
+  LiquidBackground,
+  SMOOTH_EASE,
+  TransitionOrigin,
+} from './components/MotionPrimitives';
 
 // Code-split heavy admin & resume modal views so mobile visitors load fast
 const ResumeModal = lazy(() =>
@@ -53,6 +58,10 @@ function MainSite() {
   const [lang, setLang] = useState<Language>('fa');
   const [targetLang, setTargetLang] = useState<Language>('fa');
   const [isSwitchingLang, setIsSwitchingLang] = useState(false);
+  const [transitionOrigin, setTransitionOrigin] = useState<TransitionOrigin>({
+    x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 640,
+    y: 44,
+  });
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const { activeView, isAdminLoggedIn, setActiveView } = useSiteContent();
 
@@ -66,20 +75,28 @@ function MainSite() {
     };
   }, []);
 
-  const toggleLanguage = () => {
+  const toggleLanguage = (origin?: TransitionOrigin) => {
     if (isSwitchingLang) return;
     const nextLang: Language = lang === 'fa' ? 'en' : 'fa';
+
+    if (origin) {
+      setTransitionOrigin(origin);
+    } else if (typeof window !== 'undefined') {
+      setTransitionOrigin({ x: window.innerWidth * 0.5, y: 44 });
+    }
+
     setTargetLang(nextLang);
     setIsSwitchingLang(true);
 
-    // Swap RTL <-> LTR at the midpoint of the frosted veil for a silky transition
+    // Swap RTL <-> LTR at the peak of the liquid wave curtain
     swapTimerRef.current = setTimeout(() => {
       setLang(nextLang);
-    }, 190);
+    }, 260);
 
+    // Dissolve the curtain smoothly so the new language settles into focus
     endTimerRef.current = setTimeout(() => {
       setIsSwitchingLang(false);
-    }, 480);
+    }, 640);
   };
 
   const returnToPublicSite = () => {
@@ -112,15 +129,23 @@ function MainSite() {
       {/* Dynamic SEO & Structured Data Manager */}
       <SeoManager lang={lang} />
 
-      {/* Silky Language Switch Transition Overlay */}
-      <LanguageTransitionOverlay isSwitching={isSwitchingLang} targetLang={targetLang} />
+      {/* Ambient Slow-Morphing Liquid Porcelain Canvas */}
+      <LiquidBackground lang={lang} />
+
+      {/* Click-Origin Liquid Wave Language Transition */}
+      <LanguageTransitionOverlay
+        isSwitching={isSwitchingLang}
+        targetLang={targetLang}
+        origin={transitionOrigin}
+      />
 
       {/* Scroll Progress Bar at very top */}
       <ProgressBar lang={lang} />
 
-      {/* Floating Soft Neumorphic Navigation Bar */}
+      {/* Floating Soft Liquid-Porcelain Navigation Bar */}
       <Navbar
         lang={lang}
+        targetLang={isSwitchingLang ? targetLang : lang}
         isSwitchingLang={isSwitchingLang}
         onToggleLang={toggleLanguage}
         onOpenResumeModal={() => setIsResumeModalOpen(true)}
@@ -130,17 +155,32 @@ function MainSite() {
         }}
       />
 
-      {/* Main Structural Flow with Directional Cross-Fade on Language Change */}
+      {/* Main Structural Flow with Fluid Directional Settling on Language Switch */}
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={lang}
-          initial={{ opacity: 0.35, x: lang === 'fa' ? 16 : -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0.35, x: lang === 'fa' ? -16 : 16 }}
-          transition={{ duration: 0.38, ease: SMOOTH_EASE }}
-          className="flex-1"
+          initial={{
+            opacity: 0.25,
+            x: lang === 'fa' ? 26 : -26,
+            scale: 0.988,
+            filter: 'blur(4px)',
+          }}
+          animate={{
+            opacity: 1,
+            x: 0,
+            scale: 1,
+            filter: 'blur(0px)',
+          }}
+          exit={{
+            opacity: 0.25,
+            x: lang === 'fa' ? -26 : 26,
+            scale: 0.988,
+            filter: 'blur(4px)',
+          }}
+          transition={{ duration: 0.48, ease: SMOOTH_EASE }}
+          className="flex-1 relative z-10"
         >
-          {/* Floating Hero Panel with Concentric Portrait Dial & Statistic Cards */}
+          {/* Floating Hero Panel with Liquid Portrait Aura & Statistic Cards */}
           <Hero
             lang={lang}
             onOpenResumeModal={() => setIsResumeModalOpen(true)}

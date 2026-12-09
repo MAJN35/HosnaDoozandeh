@@ -60,22 +60,22 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
   const website = contact?.website || 'douzandeh.ir';
 
   return (
-    <footer className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+    <footer className="relative z-10 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
       <Reveal y={20}>
-        {/* Floating Soft Neumorphic Bar */}
+        {/* Floating Soft Liquid-Porcelain Bar */}
         <div className="neu-panel-soft p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Brand Details */}
           <div className="flex items-center gap-3.5">
             <motion.div
-              whileHover={{ scale: 1.07 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-              className="w-11 h-11 rounded-full overflow-hidden neu-circle-node p-0.5 shrink-0 flex items-center justify-center bg-[#E5EEF7]"
+              whileHover={{ scale: 1.09 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              className="w-11 h-11 liquid-droplet overflow-hidden neu-circle-node p-0.5 shrink-0 flex items-center justify-center bg-[#E5EEF7]"
             >
               {!avatarError ? (
                 <img
                   src={hero?.photoUrl || './profile.jpg'}
                   alt={`${brandName} - ${brandRole}`}
-                  className="w-full h-full object-cover rounded-full object-top"
+                  className="w-full h-full object-cover rounded-[inherit] object-top"
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarError(true)}
                 />
@@ -103,7 +103,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
               type="button"
               whileHover={{ scale: 1.04, y: -1 }}
               whileTap={{ scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
               onClick={onOpenResumeModal}
               className="neu-button min-h-[40px] px-4 py-2 rounded-full text-xs font-medium text-[#243B5D] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               id="footer-resume-btn"
@@ -113,11 +113,11 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
             </motion.button>
 
             <motion.a
-              whileHover={{ scale: 1.08, y: -1 }}
+              whileHover={{ scale: 1.1, y: -1 }}
               whileTap={{ scale: 0.94 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
               href={`mailto:${email}`}
-              className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
+              className="neu-button liquid-droplet min-w-[40px] min-h-[40px] text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
               aria-label={isFa ? 'ارسال ایمیل' : 'Send Email'}
             >
               <Mail className="w-4 h-4" />
@@ -125,11 +125,11 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.08, y: -2 }}
+              whileHover={{ scale: 1.1, y: -2 }}
               whileTap={{ scale: 0.94 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
               onClick={scrollToTop}
-              className="neu-button min-w-[40px] min-h-[40px] rounded-full text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
+              className="neu-button liquid-droplet min-w-[40px] min-h-[40px] text-[#526987] hover:text-[#1B3252] flex items-center justify-center cursor-pointer"
               aria-label={isFa ? 'بازگشت به ابتدای صفحه' : 'Back to top'}
               title={isFa ? 'بازگشت به بالا' : 'Back to top'}
             >

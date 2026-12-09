@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useCallback } from 'react';
+import { motion, useMotionValue, useSpring } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { Reveal, SMOOTH_EASE } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal, SMOOTH_EASE } from './MotionPrimitives';
 import { FileDown, ArrowDown, GraduationCap, ShieldCheck } from 'lucide-react';
 
 interface HeroProps {
@@ -15,6 +15,29 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
   const [photoError, setPhotoError] = useState(false);
   const isFa = lang === 'fa';
   const hero = content?.hero;
+
+  // Magnetic liquid aura tracking around portrait
+  const auraX = useMotionValue(0);
+  const auraY = useMotionValue(0);
+  const smoothAuraX = useSpring(auraX, { stiffness: 120, damping: 18, mass: 0.8 });
+  const smoothAuraY = useSpring(auraY, { stiffness: 120, damping: 18, mass: 0.8 });
+
+  const handlePortraitPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== 'mouse') return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const nx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const ny = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      auraX.set(nx * 14);
+      auraY.set(ny * 14);
+    },
+    [auraX, auraY]
+  );
+
+  const handlePortraitPointerLeave = useCallback(() => {
+    auraX.set(0);
+    auraY.set(0);
+  }, [auraX, auraY]);
 
   const eyebrowText =
     hero?.eyebrow?.[lang] ||
@@ -44,23 +67,33 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
       id="about"
       className="pt-24 pb-12 sm:pt-32 sm:pb-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
     >
-      {/* Large Floating Hero Panel */}
+      {/* Large Floating Liquid Porcelain Hero Panel */}
       <motion.div
         initial={{ opacity: 0, y: 20, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.65, ease: SMOOTH_EASE }}
         className="neu-panel p-6 sm:p-10 lg:p-14 relative overflow-hidden"
       >
-        {/* Subtle Ambient Light Orbs (purely compositor-friendly) */}
-        <motion.div
-          animate={{ opacity: [0.35, 0.55, 0.35], scale: [1, 1.06, 1] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-24 rtl:-left-24 ltr:-right-24 w-72 h-72 rounded-full bg-gradient-to-br from-white/70 via-[#D5E4F4]/40 to-transparent blur-3xl"
+        {/* Organic Ambient Liquid Shapes Inside Hero */}
+        <div
+          className="pointer-events-none absolute -top-24 rtl:-left-20 ltr:-right-20 w-80 h-80 liquid-blob-slow opacity-70 blur-2xl"
+          style={{
+            background:
+              'radial-gradient(circle at 40% 40%, rgba(255,255,255,0.92), rgba(195,217,242,0.45) 56%, transparent 78%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-28 rtl:-right-16 ltr:-left-16 w-72 h-72 liquid-blob-medium opacity-55 blur-2xl"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 50%, rgba(182,208,236,0.48), rgba(255,255,255,0.5) 54%, transparent 78%)',
+          }}
           aria-hidden="true"
         />
 
-        {/* Main Grid: Info Area + Concentric Portrait Dial */}
-        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+        {/* Main Grid: Info Area + Sculpted Liquid Portrait Aura */}
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Main Content */}
           <div className="lg:col-span-7 flex flex-col items-start space-y-6">
             {/* Clean Unboxed Kicker */}
@@ -114,9 +147,9 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
               className="flex flex-wrap items-center gap-3.5 pt-2"
             >
               <motion.a
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                whileHover={{ scale: 1.035, y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                transition={LIQUID_SPRING}
                 href="#philosophy"
                 className="neu-button-primary min-h-[44px] px-6 sm:px-8 py-3 rounded-full text-sm font-normal inline-flex items-center gap-2 cursor-pointer whitespace-nowrap group"
                 id="hero-explore-btn"
@@ -133,9 +166,9 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
 
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                whileHover={{ scale: 1.035, y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                transition={LIQUID_SPRING}
                 onClick={onOpenResumeModal}
                 className="neu-button min-h-[44px] px-6 sm:px-7 py-3 rounded-full text-sm font-medium text-[#243B5D] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 id="hero-cv-btn"
@@ -159,24 +192,41 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
             )}
           </div>
 
-          {/* Portrait Column with Gentle Floating Bezel */}
+          {/* Portrait Column with Magnetic Liquid Aura & Morphing Porcelain Rings */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-end gap-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.16, ease: SMOOTH_EASE }}
-              className="relative"
+              transition={{ duration: 0.72, delay: 0.16, ease: SMOOTH_EASE }}
+              onPointerMove={handlePortraitPointerMove}
+              onPointerLeave={handlePortraitPointerLeave}
+              className="relative p-4 sm:p-5"
             >
+              {/* Outer Magnetic Liquid Porcelain Halo */}
+              <motion.div
+                style={{ x: smoothAuraX, y: smoothAuraY }}
+                className="pointer-events-none absolute inset-0 liquid-blob-slow bg-gradient-to-tr from-[#D4E4F5]/75 via-white/85 to-[#C4D9EE]/60 border border-white/85 shadow-[-10px_-10px_28px_rgba(255,255,255,0.95),12px_14px_30px_rgba(162,186,216,0.34)]"
+                aria-hidden="true"
+              />
+
+              {/* Secondary Counter-Flowing Translucent Liquid Membrane */}
+              <motion.div
+                style={{ x: smoothAuraY, y: smoothAuraX }}
+                className="pointer-events-none absolute inset-2.5 liquid-blob-medium bg-gradient-to-bl from-white/75 via-[#E8F1FA]/55 to-[#CFDFF0]/50 border border-white/75"
+                aria-hidden="true"
+              />
+
+              {/* Floating Portrait Bezel with Subtle Organic Liquid Shape */}
               <motion.div
                 animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-                whileHover={{ scale: 1.025 }}
-                className="w-60 h-60 sm:w-76 sm:h-76 md:w-84 md:h-84 neu-dial p-4 sm:p-5 flex items-center justify-center relative"
+                transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+                whileHover={{ scale: 1.028 }}
+                className="relative w-60 h-60 sm:w-76 sm:h-76 md:w-84 md:h-84 neu-dial liquid-blob-medium p-4 sm:p-5 flex items-center justify-center"
               >
-                {/* Inner Sunken Ring */}
-                <div className="w-full h-full rounded-full p-2 sm:p-2.5 neu-recessed flex items-center justify-center overflow-hidden">
+                {/* Inner Sunken Liquid Ring */}
+                <div className="w-full h-full rounded-[inherit] p-2 sm:p-2.5 neu-recessed flex items-center justify-center overflow-hidden">
                   {/* Portrait Surface */}
-                  <div className="w-full h-full rounded-full overflow-hidden relative shadow-inner bg-gradient-to-br from-[#DCE8F5] to-[#C8D9EC] flex items-center justify-center">
+                  <div className="w-full h-full rounded-[inherit] overflow-hidden relative shadow-inner bg-gradient-to-br from-[#DCE8F5] to-[#C8D9EC] flex items-center justify-center">
                     {!photoError ? (
                       <img
                         src={photoUrl}
@@ -201,7 +251,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.34, ease: SMOOTH_EASE }}
-                className="mt-4 flex justify-center"
+                className="relative mt-5 flex justify-center"
               >
                 <div className="inline-flex items-center gap-2 text-xs font-medium text-[#4D6480]">
                   <GraduationCap className="w-4 h-4 text-[#3D5A80]" />
@@ -212,15 +262,15 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
           </div>
         </div>
 
-        {/* Full-Width Statistics Strip */}
+        {/* Full-Width Liquid Statistics Strip */}
         {stats.length > 0 && (
-          <div className="mt-10 sm:mt-14 pt-8 sm:pt-10 border-t border-white/60">
+          <div className="relative z-10 mt-10 sm:mt-14 pt-8 sm:pt-10 border-t border-white/65">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6">
               {stats.map((stat, idx) => (
                 <Reveal key={stat.id || idx} delay={0.18 + idx * 0.09} y={20} immediate>
-                  <motion.div
-                    whileHover={{ y: -4, scale: 1.015 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                  <LiquidCard
+                    as="div"
+                    hoverY={-5}
                     className="neu-panel-soft p-6 sm:p-7 flex flex-col items-center text-center h-full"
                   >
                     <div className="text-3xl sm:text-4xl lg:text-5xl font-medium text-[#1B3252] tracking-tight tabular-nums mb-2">
@@ -232,7 +282,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
                     <div className="text-xs font-normal text-[#5C718A]">
                       {stat?.sub?.[lang] || stat?.sub?.fa || ''}
                     </div>
-                  </motion.div>
+                  </LiquidCard>
                 </Reveal>
               ))}
             </div>

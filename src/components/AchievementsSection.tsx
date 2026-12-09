@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { Reveal } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
 import {
   TrendingUp,
   Award,
@@ -70,20 +70,16 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({ lang }
               scale={0.98}
               className={isLarge ? 'md:col-span-2 lg:col-span-2' : ''}
             >
-              <motion.article
-                whileHover={{ y: -5 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group"
-              >
+              <LiquidCard className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group">
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-5">
                     <span className="text-xs font-medium text-[#526987]">
                       {item.badge?.[lang] || item.badge?.fa || (isFa ? 'شاخص مدیریتی' : 'Key Indicator')}
                     </span>
                     <motion.div
-                      whileHover={{ scale: 1.12, rotate: 6 }}
-                      transition={{ type: 'spring', stiffness: 380, damping: 20 }}
-                      className="w-10 h-10 rounded-full neu-button flex items-center justify-center text-[#243B5D] shrink-0"
+                      whileHover={{ scale: 1.14, rotate: 8 }}
+                      transition={LIQUID_SPRING}
+                      className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0"
                     >
                       <Icon className="w-4 h-4 stroke-[1.5]" />
                     </motion.div>
@@ -122,7 +118,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({ lang }
                     )}
                   </div>
                 )}
-              </motion.article>
+              </LiquidCard>
             </Reveal>
           );
         })}
@@ -130,20 +126,16 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({ lang }
         {/* Publication Card */}
         {publication && (
           <Reveal delay={achievements.length * 0.08} y={24} scale={0.98} className="md:col-span-2 lg:col-span-2">
-            <motion.article
-              whileHover={{ y: -5 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-              className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group"
-            >
+            <LiquidCard className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <span className="text-xs font-medium text-[#526987]">
                     {publication.tag?.[lang] || publication.tag?.fa || (isFa ? 'مقاله علمی پژوهشی' : 'Research Paper')}
                   </span>
                   <motion.div
-                    whileHover={{ scale: 1.12, rotate: -6 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 20 }}
-                    className="w-10 h-10 rounded-full neu-button flex items-center justify-center text-[#243B5D] shrink-0"
+                    whileHover={{ scale: 1.14, rotate: -8 }}
+                    transition={LIQUID_SPRING}
+                    className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#243B5D] shrink-0"
                   >
                     <BookOpen className="w-4 h-4 stroke-[1.5]" />
                   </motion.div>
@@ -166,7 +158,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({ lang }
                 <span>{publication.footerNote?.[lang] || publication.footerNote?.fa}</span>
                 <span className="text-[#1B3252] font-medium shrink-0">{publication.badge || 'ISC Indexed'}</span>
               </div>
-            </motion.article>
+            </LiquidCard>
           </Reveal>
         )}
       </div>

@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { Reveal } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
 import { UserCheck, Sparkles, Award, HeartHandshake, Activity, ShieldCheck, GraduationCap, Users } from 'lucide-react';
 
 interface PhilosophySectionProps {
@@ -45,23 +45,19 @@ export const PhilosophySection: React.FC<PhilosophySectionProps> = ({ lang }) =>
         </p>
       </Reveal>
 
-      {/* Four Raised Neumorphic Cards */}
+      {/* Four Liquid Porcelain Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
         {pillars.map((pillar, idx) => {
           const Icon = (pillar.iconName && iconMap[pillar.iconName]) || Sparkles;
           return (
             <Reveal key={pillar.id || idx} delay={idx * 0.09} y={26} scale={0.98}>
-              <motion.article
-                whileHover={{ y: -5 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                className="neu-card p-7 sm:p-9 flex flex-col justify-between h-full group"
-              >
+              <LiquidCard className="neu-card p-7 sm:p-9 flex flex-col justify-between h-full group">
                 <div>
-                  {/* Monochrome Raised Icon with Spring Tilt */}
+                  {/* Organic Liquid Droplet Icon Medallion */}
                   <motion.div
-                    whileHover={{ scale: 1.08, rotate: -4 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 20 }}
-                    className="w-13 h-13 rounded-2xl neu-button flex items-center justify-center mb-5 text-[#243B5D]"
+                    whileHover={{ scale: 1.1, rotate: -6 }}
+                    transition={LIQUID_SPRING}
+                    className="w-14 h-14 liquid-droplet neu-button flex items-center justify-center mb-5 text-[#243B5D]"
                   >
                     <Icon className="w-6 h-6 stroke-[1.5] text-[#243B5D]" />
                   </motion.div>
@@ -87,7 +83,7 @@ export const PhilosophySection: React.FC<PhilosophySectionProps> = ({ lang }) =>
                     {isFa ? `۰${idx + 1}` : `0${idx + 1}`}
                   </span>
                 </div>
-              </motion.article>
+              </LiquidCard>
             </Reveal>
           );
         })}

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Language, GalleryItemContent } from '../types';
 import { useSiteContent } from '../context/ContentContext';
 import { parseVideoUrl } from '../utils/videoHelper';
-import { Reveal, SMOOTH_EASE } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal, SMOOTH_EASE } from './MotionPrimitives';
 import { Play, X, Film } from 'lucide-react';
 
 interface GallerySectionProps {
@@ -77,10 +77,8 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
 
           return (
             <Reveal key={itemKey} delay={idx * 0.09} y={26} scale={0.98} className={spanClass}>
-              <motion.article
-                whileHover={{ y: -5 }}
-                whileTap={hasVideo ? { scale: 0.99 } : undefined}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+              <LiquidCard
+                interactive={hasVideo}
                 role={hasVideo ? 'button' : undefined}
                 tabIndex={hasVideo ? 0 : undefined}
                 onClick={() => {
@@ -127,11 +125,11 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
                   {hasVideo && (
                     <div className="absolute inset-0 flex items-center justify-center bg-[#1B3252]/20 group-hover:bg-[#1B3252]/38 transition-colors duration-300">
                       <motion.div
-                        whileHover={{ scale: 1.12 }}
-                        transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                        className="w-14 h-14 rounded-full neu-dial flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300"
+                        whileHover={{ scale: 1.14 }}
+                        transition={LIQUID_SPRING}
+                        className="w-15 h-15 liquid-blob-medium neu-dial flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300"
                       >
-                        <div className="w-9 h-9 rounded-full neu-button-primary flex items-center justify-center text-white">
+                        <div className="w-9 h-9 liquid-droplet neu-button-primary flex items-center justify-center text-white">
                           <Play className="w-4 h-4 fill-white rtl:translate-x-[-1px] ltr:translate-x-[1px]" />
                         </div>
                       </motion.div>
@@ -163,7 +161,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ lang }) => {
                     {description}
                   </p>
                 </div>
-              </motion.article>
+              </LiquidCard>
             </Reveal>
           );
         })}

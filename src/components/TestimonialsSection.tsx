@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { Reveal } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
 import { Quote } from 'lucide-react';
 
 interface TestimonialsSectionProps {
@@ -38,20 +38,16 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ lang }
         </p>
       </Reveal>
 
-      {/* Floating Rounded Testimonial Cards */}
+      {/* Floating Liquid Porcelain Testimonial Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
         {testimonials.map((t, idx) => (
           <Reveal key={t.id || idx} delay={idx * 0.1} y={26} scale={0.98}>
-            <motion.article
-              whileHover={{ y: -5 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-              className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group"
-            >
+            <LiquidCard className="neu-card p-7 sm:p-8 flex flex-col justify-between h-full group">
               <div>
                 <motion.div
-                  whileHover={{ scale: 1.1, rotate: -8 }}
-                  transition={{ type: 'spring', stiffness: 380, damping: 20 }}
-                  className="w-10 h-10 rounded-full neu-button flex items-center justify-center text-[#526987] mb-5"
+                  whileHover={{ scale: 1.12, rotate: -8 }}
+                  transition={LIQUID_SPRING}
+                  className="w-11 h-11 liquid-droplet neu-button flex items-center justify-center text-[#526987] mb-5"
                 >
                   <Quote className="w-4 h-4" />
                 </motion.div>
@@ -72,7 +68,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ lang }
                   {t.institution?.[lang] || t.institution?.fa || ''}
                 </div>
               </div>
-            </motion.article>
+            </LiquidCard>
           </Reveal>
         ))}
       </div>

@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Language } from '../types';
 import { useSiteContent } from '../context/ContentContext';
-import { Reveal } from './MotionPrimitives';
+import { LiquidCard, LIQUID_SPRING, Reveal } from './MotionPrimitives';
 import { Calendar, Building2 } from 'lucide-react';
 
 interface ExperienceTimelineProps {
@@ -20,8 +20,8 @@ export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) 
     offset: ['start 80%', 'end 65%'],
   });
   const lineScaleY = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 26,
+    stiffness: 110,
+    damping: 24,
     restDelta: 0.001,
   });
 
@@ -45,18 +45,18 @@ export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) 
         </p>
       </Reveal>
 
-      {/* Physical Interface Timeline with Scroll-Linked Progress Spine */}
+      {/* Physical Interface Timeline with Scroll-Linked Liquid Spine */}
       <div ref={timelineRef} className="relative">
         {/* Static Track Line */}
         <div
-          className="absolute top-5 bottom-5 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 w-[2px] bg-[#C8D9EA]/70"
+          className="absolute top-5 bottom-5 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 w-[2.5px] rounded-full bg-[#C8D9EA]/70"
           aria-hidden="true"
         />
 
-        {/* Animated Scroll-Filled Accent Spine */}
+        {/* Animated Scroll-Filled Liquid Spine */}
         <motion.div
           style={{ scaleY: lineScaleY, transformOrigin: 'top' }}
-          className="absolute top-5 bottom-5 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 w-[2px] bg-gradient-to-b from-[#3D5A80] via-[#5B7CA3] to-[#8FA8C8]"
+          className="absolute top-5 bottom-5 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 w-[2.5px] rounded-full bg-gradient-to-b from-[#243B5D] via-[#4C6E96] to-[#8FA8C8]"
           aria-hidden="true"
         />
 
@@ -73,15 +73,15 @@ export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) 
                   isEven ? 'md:flex-row-reverse' : ''
                 }`}
               >
-                {/* Centered Timeline Node */}
+                {/* Centered Organic Liquid Timeline Node */}
                 <motion.div
-                  whileHover={{ scale: 1.18 }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                  className="absolute top-6 md:top-1/2 md:-translate-y-1/2 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 z-10 w-8 h-8 rounded-full neu-circle-node flex items-center justify-center"
+                  whileHover={{ scale: 1.22 }}
+                  transition={LIQUID_SPRING}
+                  className="absolute top-6 md:top-1/2 md:-translate-y-1/2 rtl:right-4 ltr:left-4 md:rtl:right-1/2 md:ltr:left-1/2 rtl:translate-x-1/2 ltr:-translate-x-1/2 z-10 w-9 h-9 liquid-droplet neu-circle-node flex items-center justify-center"
                   aria-hidden="true"
                 >
                   <div
-                    className={`w-3 h-3 rounded-full transition-transform ${
+                    className={`w-3 h-3 liquid-blob-medium transition-transform ${
                       exp.isCurrent ? 'bg-[#3D5A80] ring-4 ring-[#3D5A80]/20' : 'bg-[#8FA8C8]'
                     }`}
                   />
@@ -96,11 +96,7 @@ export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) 
                   }`}
                 >
                   <Reveal delay={index * 0.07} y={18} x={slideOffset}>
-                    <motion.article
-                      whileHover={{ y: -4 }}
-                      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                      className="neu-card p-6 sm:p-7"
-                    >
+                    <LiquidCard hoverY={-4} className="neu-card p-6 sm:p-7 group">
                       {/* Period & Active Metadata */}
                       <div
                         className={`flex items-center gap-2 mb-2.5 flex-wrap text-xs text-[#526987] ${
@@ -145,7 +141,7 @@ export const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ lang }) 
                       <p className="text-xs sm:text-sm font-normal text-[#5C718A] leading-relaxed">
                         {exp.description?.[lang] || exp.description?.fa || ''}
                       </p>
-                    </motion.article>
+                    </LiquidCard>
                   </Reveal>
                 </div>
 

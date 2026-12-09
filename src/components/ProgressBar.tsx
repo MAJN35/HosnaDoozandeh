@@ -9,8 +9,8 @@ interface ProgressBarProps {
 export const ProgressBar: React.FC<ProgressBarProps> = ({ lang }) => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 140,
-    damping: 28,
+    stiffness: 115,
+    damping: 24,
     restDelta: 0.001,
   });
 
@@ -18,23 +18,23 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ lang }) => {
 
   return (
     <div
-      className="fixed top-0 inset-x-0 h-[3.5px] z-[60] pointer-events-none overflow-visible"
+      className="fixed top-0 inset-x-0 h-[4px] z-[60] pointer-events-none overflow-visible"
       aria-hidden="true"
     >
-      {/* Underlying subtle track glow */}
+      {/* Underlying subtle track */}
       <div className="absolute inset-0 bg-[#3D5A80]/10" />
 
-      {/* Animated Glowing Accent Bar */}
+      {/* Flowing Liquid Ribbon */}
       <motion.div
         style={{
           scaleX,
           transformOrigin: isRtl ? 'right' : 'left',
         }}
-        className="relative h-full w-full bg-gradient-to-r from-[#5B7CA3] via-[#3D5A80] to-[#2E486B] shadow-[0_0_12px_rgba(61,90,128,0.75),0_0_4px_rgba(143,168,200,0.9)]"
+        className="relative h-full w-full rounded-full bg-gradient-to-r from-[#6B8EB6] via-[#3D5A80] to-[#1E3352] shadow-[0_0_14px_rgba(61,90,128,0.65),0_0_5px_rgba(255,255,255,0.9)]"
       >
-        {/* Soft Glowing Leading Edge Bead */}
+        {/* Leading Liquid Meniscus Droplet */}
         <div
-          className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#E5EEF7] shadow-[0_0_10px_#3D5A80,0_0_5px_#fff] ${
+          className={`absolute top-1/2 -translate-y-1/2 w-3 h-3 liquid-blob-medium bg-gradient-to-br from-white via-[#E5EEF7] to-[#8FA8C8] shadow-[0_0_12px_rgba(61,90,128,0.85),0_0_6px_#ffffff] ${
             isRtl ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'
           }`}
         />
