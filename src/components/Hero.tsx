@@ -47,8 +47,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
 
   const monogram = isFa ? 'ح.د' : 'HD';
   const credentials = isFa
-    ? [`بنیان‌گذار ${complexBadge}`, 'عضو هیئت‌مدیره']
-    : [`Founder, ${complexBadge}`, 'Board Member'];
+    ? ['موسس و نماینده حقوقی مدارس دخترانه هما', 'عضو هیئت‌مدیره']
+    : ['Founder & Legal Representative, Homa Girls’ Schools', 'Board Member'];
 
   return (
     <section
