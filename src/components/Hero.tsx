@@ -21,7 +21,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenResumeModal }) => {
     hero?.eyebrow?.fa ||
     (isFa ? 'مدیریت با نگاه انسانی' : 'Human-Centered Educational Leadership');
   const nameText =
-    hero?.name?.[lang] || hero?.name?.fa || (isFa ? 'حسنا دوزنده' : 'Hosna Doozandeh');
+    hero?.name?.[lang] || hero?.name?.fa || (isFa ? 'حسنا دوزنده' : 'Hosna Douzandeh');
   const roleText =
     hero?.role?.[lang] ||
     hero?.role?.fa ||

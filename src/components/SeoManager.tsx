@@ -58,12 +58,12 @@ export const SeoManager: React.FC<SeoManagerProps> = ({ lang }) => {
     const heroSpecialty = content?.hero?.specialty?.[lang] || content?.hero?.specialty?.fa || 'روانشناس (سنجش و اندازه‌گیری)';
 
     const pageTitle = isFa
-      ? `${heroName} | ${heroRole} و ${heroSpecialty} | Hosna Doozandeh`
-      : `Hosna Doozandeh (حسنا دوزنده) | ${heroRole} & ${heroSpecialty}`;
+      ? `${heroName} | ${heroRole} و ${heroSpecialty} | Hosna Douzandeh`
+      : `Hosna Douzandeh (حسنا دوزنده) | ${heroRole} & ${heroSpecialty}`;
 
     const pageDescription = isFa
       ? `وب‌سایت و رزومه رسمی حسنا دوزنده؛ ${heroRole}، ${heroSpecialty}، موسس مدارس دخترانه هما و عضو هیئت مدیره مجتمع مدارس هما در منطقه ۵ تهران.`
-      : `Official website and CV of Hosna Doozandeh (حسنا دوزنده); ${heroRole}, ${heroSpecialty}, and Founder of Homa Girls’ Schools in Tehran District 5.`;
+      : `Official website and CV of Hosna Douzandeh (حسنا دوزنده); ${heroRole}, ${heroSpecialty}, and Founder of Homa Girls’ Schools in Tehran District 5.`;
 
     applyDocumentLang(lang);
     if (document.title !== pageTitle) document.title = pageTitle;

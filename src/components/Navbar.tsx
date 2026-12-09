@@ -115,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const brandName =
     content?.hero?.name?.[lang] ||
     content?.hero?.name?.fa ||
-    (isFa ? 'حسنا دوزنده' : 'Hosna Doozandeh');
+    (isFa ? 'حسنا دوزنده' : 'Hosna Douzandeh');
 
   const brandRole =
     content?.hero?.role?.[lang] ||

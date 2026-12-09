@@ -53,7 +53,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenResumeModal, onOpenA
     }, 2000);
   };
 
-  const brandName = hero?.name?.[lang] || hero?.name?.fa || (isFa ? 'حسنا دوزنده' : 'Hosna Doozandeh');
+  const brandName = hero?.name?.[lang] || hero?.name?.fa || (isFa ? 'حسنا دوزنده' : 'Hosna Douzandeh');
   const brandRole = hero?.role?.[lang] || hero?.role?.fa || (isFa ? 'مدیر دبیرستان دخترانه هما' : 'High School Principal');
   const complexBadge = hero?.complexBadge?.[lang] || hero?.complexBadge?.fa || (isFa ? 'مجتمع مدارس هما' : 'Homa Schools');
   const email = contact?.email || 'doozandehhosna@gmail.com';

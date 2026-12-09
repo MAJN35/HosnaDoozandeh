@@ -12,7 +12,7 @@ import {
 export const personalInfo = {
   name: {
     fa: 'حسنا دوزنده',
-    en: 'Hosna Doozandeh',
+    en: 'Hosna Douzandeh',
   },
   role: {
     fa: 'مدیر دبیرستان دخترانه هما (دوره دوم)',
@@ -728,7 +728,7 @@ export const academicPublication: PublicationItem = {
   },
   authors: {
     fa: 'دوزنده، حسنا؛ مشایخ، مریم؛ ربیعی، زینب',
-    en: 'Doozandeh, Hosna; Mashayekh, Maryam; Rabiei, Zeinab',
+    en: 'Douzandeh, Hosna; Mashayekh, Maryam; Rabiei, Zeinab',
   },
   journal: {
     fa: 'فصلنامه علمی-پژوهشی روان‌سنجی',

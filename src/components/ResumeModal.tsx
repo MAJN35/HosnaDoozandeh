@@ -151,7 +151,7 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
     link.href = url;
     link.setAttribute(
       'download',
-      `CV_Hosna_Doozandeh_${modalLang.toUpperCase()}.txt`
+      `CV_Hosna_Douzandeh_${modalLang.toUpperCase()}.txt`
     );
     document.body.appendChild(link);
     link.click();
@@ -173,7 +173,7 @@ ${skillsList.map((s) => `- ${s.name[modalLang]}`).join('\n')}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={isFa ? 'رزومه حسنا دوزنده' : 'CV — Hosna Doozandeh'}
+      aria-label={isFa ? 'رزومه حسنا دوزنده' : 'CV — Hosna Douzandeh'}
     >
       {/* Modal Dialog Card */}
       <div

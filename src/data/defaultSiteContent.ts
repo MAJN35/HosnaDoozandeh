@@ -8,7 +8,7 @@ export const defaultSiteContent: SiteContent = {
     },
     "name": {
       "fa": "حسنا دوزنده",
-      "en": "Hosna Doozandeh"
+      "en": "Hosna Douzandeh"
     },
     "role": {
       "fa": "مدیر دبیرستان دخترانه هما (دوره دوم)",
@@ -437,7 +437,7 @@ export const defaultSiteContent: SiteContent = {
     },
     "authorsAndCite": {
       "fa": "نویسندگان: حسنا دوزنده، زینب مشایخ، مریم ربیعی | دوره ۱۴، شماره ۵۳، صفحات ۱۶-۲۹",
-      "en": "Authors: Hosna Doozandeh, Zeinab Mashayekh, Maryam Rabiei | Vol. 14, Issue 53, pp. 16-29"
+      "en": "Authors: Hosna Douzandeh, Zeinab Mashayekh, Maryam Rabiei | Vol. 14, Issue 53, pp. 16-29"
     },
     "footerNote": {
       "fa": "سنجش و اندازه‌گیری تخصصی",
@@ -528,7 +528,7 @@ export const defaultSiteContent: SiteContent = {
       "id": "parent-council",
       "quote": {
         "fa": "حضور خانم دوزنده در رأس مدیریت دبیرستان، آرامش روانی عمیقی به خانواده‌ها بخشیده است. توجه ایشان به شأن دانش‌آموزان و شنیدن دغدغه‌های اولیا با رویکردی علمی، مثال‌زدنی است.",
-        "en": "Ms. Doozandeh’s compassionate and scientific approach brings immense peace of mind to families. Her unwavering respect for student agency and attentive dialogue with parents is exemplary."
+        "en": "Ms. Douzandeh’s compassionate and scientific approach brings immense peace of mind to families. Her unwavering respect for student agency and attentive dialogue with parents is exemplary."
       },
       "author": {
         "fa": "مهندس م. رضایی",
